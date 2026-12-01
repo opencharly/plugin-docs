@@ -1,0 +1,4 @@
+plugin plugin-docs: served from /home/atrawog/.cache/charly/plugin-build/views/plugin-docs-a5230e5cfb9740c4 (build sha256:d6073b70f7af4f6c41b9e281f695689ae9eb665e962b310af7857a135eb1923a); source /home/atrawog/claude3/opencharly/.worktrees/volume-sharing/plugin-docs/candy/plugin-docs
+Resolved @github.com/opencharly/plugin-deploy-local -> main (default branch)
+plugin github.com/opencharly/plugin-deploy-local/candy/plugin-deploy-local: served from /home/atrawog/.cache/charly/plugin-build/views/plugin-deploy-local-a3e104dbfa80c0fe (build sha256:abf652ea79a87e4be8ad89731bc89d19451a8a28e48eb61e40cc6cd2e0eb156b); source /home/atrawog/.cache/charly/repos/github.com/opencharly/plugin-deploy-local@main.view.ab46c01393abdb81/candy/plugin-deploy-local
+Removed external deploy 17c1e6ccca1207c1 (local)

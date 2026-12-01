@@ -1,0 +1,15 @@
+plugin plugin-docs: served from /home/atrawog/.cache/charly/plugin-build/views/plugin-docs-6a6a6b1d8d90fc22 (build sha256:d6073b70f7af4f6c41b9e281f695689ae9eb665e962b310af7857a135eb1923a); source /home/atrawog/claude3/opencharly/.worktrees/volume-sharing/plugin-docs/candy/plugin-docs
+Resolved @github.com/opencharly/plugin-deploy-local -> main (default branch)
+charly: fetching git metadata for 1 repo(s) (first run — may take a moment)...
+charly: git metadata cached (1 repo(s)).
+plugin github.com/opencharly/plugin-deploy-local/candy/plugin-deploy-local: served from /home/atrawog/.cache/charly/plugin-build/views/plugin-deploy-local-a3e104dbfa80c0fe (build sha256:abf652ea79a87e4be8ad89731bc89d19451a8a28e48eb61e40cc6cd2e0eb156b); source /home/atrawog/.cache/charly/repos/github.com/opencharly/plugin-deploy-local@main.view.ab46c01393abdb81/candy/plugin-deploy-local
+charly check run docs-resolve: [deploy-add] START (charly deploy add; log: .check/docs-resolve/2026.335.1740/deploy-add.log)
+charly check run docs-resolve: [deploy-add] PASS after 2.774s (log: .check/docs-resolve/2026.335.1740/deploy-add.log)
+charly check run docs-resolve: [bring-up-members] START
+charly check run docs-resolve: [bring-up-members] PASS after 3ms
+charly check run docs-resolve: [check-live] START (charly check live; log: .check/docs-resolve/2026.335.1740/check-live.log)
+charly check run docs-resolve: [check-live] FAIL after 6.459s: exit 2: charly subcommand exited 2 (log: .check/docs-resolve/2026.335.1740/check-live.log)
+charly check run docs-resolve: [cleanup] START (charly deploy del; log: .check/docs-resolve/2026.335.1740/cleanup.log)
+charly check run docs-resolve: [cleanup] PASS after 2.558s (log: .check/docs-resolve/2026.335.1740/cleanup.log)
+charly check run docs-resolve: [cleanup-members] START
+charly check run docs-resolve: [cleanup-members] PASS after 0s

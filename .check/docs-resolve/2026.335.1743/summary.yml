@@ -1,0 +1,76 @@
+bed: docs-resolve
+calver: 2026.335.1743
+driver: /home/atrawog/claude3/opencharly/charly/bin/charly
+driver_version: 2026.334.1810
+driver_size: 57507070
+driver_mtime: 2026-12-01T12:57:48Z
+runner_stderr: runner.stderr.log
+steps:
+  - name: deploy-add
+    duration_seconds: 2
+    ok: true
+    status: PASS
+    skipped: 0
+  - name: bring-up-members
+    duration_seconds: 0
+    ok: true
+    status: PASS
+    skipped: 0
+  - name: check-live
+    duration_seconds: 9
+    ok: true
+    status: PASS
+    skipped: 0
+    checks:
+      - id: docs-resolve-generate
+        status: PASS
+        text: "stage the hermetic fixture into a scratch site and run charly docs generate (the composed command:docs plugin) against a project with extra_repos [plugin-gh, plugin-box]"
+        reason: exit=0
+      - id: docs-resolve-tag
+        status: PASS
+        text: "the generated plugin-gh page is keyed by a Go-module tag (v0.<YYYYDDD>.<HHMM>), NOT the stale plain tag"
+        reason: exit=0
+      - id: docs-resolve-tagline
+        status: PASS
+        text: "the projected home page lifts the tagline from UNDER the hero's badge lines, keeps the badges in the body, and never prints the tagline twice"
+        reason: exit=0
+      - id: docs-resolve-cli-slug
+        status: PASS
+        text: "the CLI page path for a colon-carrying command word is the SANITIZED form, and no raw-colon page is written"
+        reason: exit=0
+      - id: docs-resolve-soul
+        status: PASS
+        text: "SOUL.md is projected to soul.md — published with the generated header, its source H1 dropped, and its identity body intact"
+        reason: exit=0
+      - id: docs-resolve-narrative-seam
+        status: PASS
+        text: "the --narrative seam reads the four root pages from the NARRATIVE dir, not --root (the changed path)"
+        reason: exit=0
+  - name: update
+    duration_seconds: 2
+    ok: true
+    status: PASS
+    skipped: 0
+  - name: cleanup
+    duration_seconds: 2
+    ok: true
+    status: PASS
+    skipped: 0
+  - name: cleanup-members
+    duration_seconds: 0
+    ok: true
+    status: PASS
+    skipped: 0
+total_seconds: 15
+diagnostics:
+  errors: 0
+  warnings: 0
+  advisories: 0
+  allowlisted: 0
+  errors_fatal: true
+  warnings_fatal: false
+  advisories_fatal: false
+  cache_ratio: not-applicable-no-build-steps
+skipped_checks: 0
+ok: true
+status: PASS
