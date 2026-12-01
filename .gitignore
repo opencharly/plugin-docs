@@ -1,0 +1,5 @@
+# Run output of the disposable beds (`.check/<bed>/<calver>/`) and the generated build
+# context (`.build/<image>/`): artifacts, never source. Their absence here let a blanket
+# `git add -A` commit a bed run (the plugin-docs#33 round).
+.check/
+.build/

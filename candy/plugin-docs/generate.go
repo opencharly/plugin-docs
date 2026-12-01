@@ -149,7 +149,7 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	if err != nil {
 		return err
 	}
-	candyPages, boxPages, err := generateEntities(out, entities, pluginNames)
+	candyPages, boxPages, err := generateEntities(out, entities, pluginNames, retired, newEntityExistence())
 	if err != nil {
 		return err
 	}

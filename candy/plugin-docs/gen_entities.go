@@ -2,6 +2,7 @@ package docs
 
 import (
 	"fmt"
+	"os"
 	"strings"
 )
 
@@ -13,8 +14,20 @@ func pluginSitePathFor(seg string) string { return "/reference/plugin/" + seg + 
 // generateEntities emits one page per DEFINED candy and box — including boxes that carry
 // `enabled: false` (an entity not built by default is still an entity someone can compose) and
 // including every candy vendored inside a box/<distro> submodule.
-func generateEntities(outRoot string, entities []entity, pluginNames map[string]bool) (candies, boxes int, err error) {
+//
+// RETIRED OR GONE ENTITIES ARE NOT PAGES (existence.go): a repo the corpus retired contributes
+// no page, and a versioned entity its repo no longer defines at the newest tag contributes no
+// page, even though a historical tag in the pinned closure still defines it.
+func generateEntities(outRoot string, entities []entity, pluginNames map[string]bool, retired retiredSet, exist *entityExistence) (candies, boxes int, err error) {
 	for _, e := range entities {
+		keep, reason, err := entityStillDefined(e, retired, exist)
+		if err != nil {
+			return 0, 0, err
+		}
+		if !keep {
+			fmt.Fprintf(os.Stderr, "charly docs: skipping entity %q (%s)\n", e.Name, reason)
+			continue
+		}
 		if e.IsBox {
 			if err := writeBoxPage(outRoot, e); err != nil {
 				return 0, 0, err

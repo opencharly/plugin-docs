@@ -16,10 +16,11 @@
 #                 at all, so the sanitizer would be unwitnessed.
 #
 # The fixture is otherwise self-contained and internally consistent (its own
-# narrative sources + hand-authored pages + the candy's testdata/marketplace
-# corpus), so the generate run reaches its cross-reference and link gates and
-# passes; its page key then proves the resolver ranked the newer Go-module tag
-# over a stale plain tag.
+# narrative sources + hand-authored pages). The bed passes a PINNED real
+# marketplace corpus checkout as --plugins: the extra repos resolve their NEWEST
+# tags (the changed path), and a producer's newer tag can carry skill bodies whose
+# cross-references an in-repo stub corpus cannot resolve. Its page key then proves
+# the resolver ranked the newer Go-module tag over a stale plain tag.
 docs:
     docs:
         sources:
