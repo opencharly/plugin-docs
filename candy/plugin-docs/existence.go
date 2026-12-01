@@ -74,7 +74,11 @@ func (x *entityExistence) existsAtNewest(repo, dir string) (bool, error) {
 		}
 		x.newest[repo] = newest
 	}
-	key := newest + "\x00" + dir
+	// The key carries the REPO: two repos can share a newest-tag string (a batched CalVer
+	// release stamps several repos at once) and an entity Dir (a box that moved from a distro
+	// repo to its own pod repo), and their presence diverges — the cached answer must not leak
+	// from one to the other (opencharly/plugin-docs#33 review).
+	key := repo + "\x00" + newest + "\x00" + dir
 	if v, ok := x.exists[key]; ok {
 		return v, nil
 	}

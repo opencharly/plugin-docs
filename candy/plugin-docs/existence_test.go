@@ -89,3 +89,40 @@ func TestEntityStillDefinedRetiredRepo(t *testing.T) {
 		t.Fatal("a retired repo must not contribute an entity page")
 	}
 }
+
+// TestEntityExistencePerRepoWithSharedTagString is the arm the #33 review demanded: two repos
+// whose newest tags are the SAME CalVer string and whose entities share a Dir, with divergent
+// presence. The cache must not leak one repo's answer into the other's.
+func TestEntityExistencePerRepoWithSharedTagString(t *testing.T) {
+	presentRoot := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(presentRoot, "box", "shared-name"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(presentRoot, "box", "shared-name", "charly.yml"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	goneRoot := t.TempDir()
+
+	x := &entityExistence{
+		latestTag: func(repo string) (string, error) { return "v2026.335.1200", nil },
+		download: func(repo, tag string) (string, error) {
+			if repo == "github.com/opencharly/distro-cachyos" {
+				return presentRoot, nil
+			}
+			return goneRoot, nil
+		},
+		newest: map[string]string{}, roots: map[string]string{}, exists: map[string]bool{},
+	}
+	const dir = "box/shared-name"
+	keepA, _, err := entityStillDefined(entity{Namespace: "github.com/opencharly/distro-cachyos:v2026.331.0903", Dir: dir}, retiredSet{repos: map[string]bool{}}, x)
+	if err != nil || !keepA {
+		t.Fatalf("repo A defines %s at its newest tag and must be kept: keep=%v err=%v", dir, keepA, err)
+	}
+	keepB, reason, err := entityStillDefined(entity{Namespace: "github.com/opencharly/pod-moved:v2026.331.0903", Dir: dir}, retiredSet{repos: map[string]bool{}}, x)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if keepB {
+		t.Fatalf("repo B does not define %s at its newest tag (%s) but the cache kept it — the answer leaked across repos", dir, reason)
+	}
+}
