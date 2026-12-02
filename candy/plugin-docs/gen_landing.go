@@ -75,7 +75,7 @@ func generateLanding(root, out string) error {
 var landingTaglinePattern = regexp.MustCompile(`\A\*\*([^*\n]+)\*\*\n\n`)
 
 // landingBadgeLinePattern matches a hero BADGE line: an image alone on its line, as a markdown
-// image (optionally wrapped in a link — the shields.io/DeepWiki idiom) or as HTML.
+// image (optionally wrapped in a link — the shields.io idiom) or as HTML.
 //
 // Badges are the ONE thing that legitimately sits between the H1 and the tagline, so they are
 // stepped over rather than treated as the tagline. Anchoring to the line after the H1 made the

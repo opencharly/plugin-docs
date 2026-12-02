@@ -103,10 +103,10 @@ func TestRewriteLandingLinksLeavesForeignLinksAlone(t *testing.T) {
 
 // TestLiftLandingTaglineSkipsBadges is the charly#750 regression: the README's hero may carry badge
 // images between the H1 and the tagline, and the projection must find the tagline anyway. The
-// fixture is the real shape measured on charly main (two badges, a blank line, the tagline).
+// fixture is the shape charly#750 measured: two linked badges, a blank line, the tagline.
 func TestLiftLandingTaglineSkipsBadges(t *testing.T) {
 	body := strings.Join([]string{
-		"[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/opencharly/charly)",
+		"[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://example.com/LICENSE)",
 		"[![Docs](https://img.shields.io/badge/docs-opencharly.ai-blue)](https://opencharly.ai)",
 		"",
 		"**A deliberately unusual tagline.**",
@@ -123,7 +123,7 @@ func TestLiftLandingTaglineSkipsBadges(t *testing.T) {
 		t.Errorf("tagline = %q, want the line after the badges", tagline)
 	}
 	// The badges are README content, not chrome: the projection drops ONLY the tagline.
-	if !strings.Contains(rest, "![Ask DeepWiki]") || !strings.Contains(rest, "![Docs]") {
+	if !strings.Contains(rest, "![License]") || !strings.Contains(rest, "![Docs]") {
 		t.Errorf("the badge lines were dropped from the body: %q", rest)
 	}
 	if strings.Contains(rest, "A deliberately unusual tagline.") {
@@ -154,7 +154,7 @@ func TestGenerateLandingProjectsReadmeWithBadges(t *testing.T) {
 		"README.md": strings.Join([]string{
 			"# OpenCharly",
 			"",
-			"[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/opencharly/charly)",
+			"[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://example.com/LICENSE)",
 			"",
 			"**A deliberately unusual tagline.**",
 			"",
@@ -176,7 +176,7 @@ func TestGenerateLandingProjectsReadmeWithBadges(t *testing.T) {
 	if !strings.Contains(got, `tagline: "A deliberately unusual tagline."`) {
 		t.Errorf("the tagline was not lifted into the hero:\n%s", got)
 	}
-	if !strings.Contains(got, "![Ask DeepWiki]") {
+	if !strings.Contains(got, "![License]") {
 		t.Errorf("the README's badge was dropped from the page:\n%s", got)
 	}
 	if !strings.Contains(got, "Compose boxes from candies.") {
