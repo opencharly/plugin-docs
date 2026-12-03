@@ -27,12 +27,11 @@ Canonical files:
 
 - `/charly-build:docs` — the `charly docs generate` verb, the site's generated
   trees, and the docs-repo regeneration flow. Load before changing any emitter.
-  This candy carries no `skill:` entity of its own; the gap is tracked in
-  [opencharly/opencharly#291](https://github.com/opencharly/opencharly/issues/291).
+  This candy carries no `skill:` entity of its own.
 - `/charly-internals:plugin` — the plugin authoring reference: the `plugin:`
   block, the `command` provider class, the per-plugin CUE-schema contract.
-- `/charly-internals:skills` — the skill corpus contract the generator projects
-  (frontmatter, the cross-reference rules, the drift gate).
+- `/charly-internals:marketplace` — the skill corpus the generator projects and its
+  drift gate; `/charly-internals:guidance` — a skill's shape and frontmatter.
 - `/charly-internals:git-workflow` — before any git/PR action.
 
 ## Build / validate / test

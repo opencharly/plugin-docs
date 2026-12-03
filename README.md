@@ -60,9 +60,7 @@ charly docs generate
 ## Related
 
 - Owning skill: `/charly-build:docs` — the `charly docs generate` verb and the
-  site's generated trees. This candy carries no `skill:` entity of its own; the
-  gap is tracked in
-  [opencharly/opencharly#291](https://github.com/opencharly/opencharly/issues/291).
+  site's generated trees. This candy carries no `skill:` entity of its own.
 - `/charly-internals:plugin` — the plugin/provider model, including the `command`
   provider class.
 - [`opencharly/docs`](https://github.com/opencharly/docs) — the standalone
