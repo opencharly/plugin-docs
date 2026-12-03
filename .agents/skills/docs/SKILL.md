@@ -360,7 +360,7 @@ Phase-3 R10 gate) — a single test, not the wiring suite.
 
 - `/charly-tools:docs-site` — the candy + `check-docs` bed that builds and proves the site.
 - `/charly-internals:plugin` — placement, the provider model, the CUE-schema contract.
-- `/charly-internals:skills` — the skill corpus this site publishes.
+- `/charly-internals:marketplace` — the skill corpus this site publishes.
 
 ## When to Use This Skill
 
