@@ -17,7 +17,7 @@ import (
 // exactly the kind of copy that drifts away from the original and quietly starts lying.
 //
 // The only edits are mechanical: the repo-relative links in the source (README.md, CLAUDE.md,
-// plugins/README.md, CHANGELOG/) point at files a website visitor cannot open, so they are
+// plugins/README.md) point at files a website visitor cannot open, so they are
 // rewritten to the corresponding site pages or to GitHub.
 func generateVision(root, out string) error {
 	raw, err := os.ReadFile(filepath.Join(root, "VISION.md"))
@@ -52,7 +52,6 @@ var visionLinkRewrites = map[string]string{
 	"](README.md)":           "](https://github.com/opencharly/charly#readme)",
 	"](CLAUDE.md)":           "](https://github.com/opencharly/charly/blob/main/CLAUDE.md)",
 	"](plugins/README.md)":   "](/recipes/)",
-	"](CHANGELOG/README.md)": "](https://github.com/opencharly/charly/tree/main/CHANGELOG)",
 	"[README.md](README.md)": "[README.md](https://github.com/opencharly/charly#readme)",
 	"](VISION.md)":           "](/vision/)",
 }

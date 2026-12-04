@@ -150,7 +150,6 @@ var landingLinkRewrites = map[string]string{
 	"](https://opencharly.ai)": "](/)",
 	"](AGENTS.md)":             "](https://github.com/opencharly/charly/blob/main/AGENTS.md)",
 	"](plugins/README.md)":     "](/recipes/)",
-	"](CHANGELOG/README.md)":   "](https://github.com/opencharly/charly/tree/main/CHANGELOG)",
 }
 
 // landingFrontmatter is the site machinery the README has no business carrying.

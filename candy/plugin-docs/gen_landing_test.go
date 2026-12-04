@@ -50,11 +50,6 @@ func TestRewriteLandingLinks(t *testing.T) {
 			in:   "the [skill index](plugins/README.md)",
 			want: "the [skill index](/recipes/)",
 		},
-		{
-			name: "changelog points at the GitHub tree",
-			in:   "the [history](CHANGELOG/README.md)",
-			want: "the [history](https://github.com/opencharly/charly/tree/main/CHANGELOG)",
-		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
