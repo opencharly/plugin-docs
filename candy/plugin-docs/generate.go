@@ -157,7 +157,7 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 		return err
 	}
 	// Count the landing page in the recipes tally. Leaving it out made the generator under-report
-	// by one, and that off-by-one was then copied into a CHANGELOG — a tally nobody can reconcile
+	// by one, and that off-by-one was then copied into a merged record — a tally nobody can reconcile
 	// against the tree is worse than no tally.
 	skillPages++
 	if err := generateVision(narrativeDir, out); err != nil {

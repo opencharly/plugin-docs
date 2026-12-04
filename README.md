@@ -55,7 +55,7 @@ charly docs generate
   `cmd/serve/main.go`.
 - `charly.yml` — the root project manifest (`discover: candy`) plus the
   `docs-resolve` disposable local bed (the extra_repos resolution witness).
-- `.github/workflows/tag-on-merge.yml` — CalVer tag + `CHANGELOG/` on merge.
+- `.github/workflows/tag-on-merge.yml` — the CalVer tag at the squash commit on merge.
 
 ## Related
 

@@ -20,7 +20,7 @@ Canonical files:
 - `candy/plugin-docs/schema/docs.cue` — the self-contained `#DocsPlugin`.
 - `charly.yml` — the root project manifest (`discover: candy`) plus the
   `docs-resolve` disposable local bed.
-- `.github/workflows/tag-on-merge.yml` — CalVer tag + `CHANGELOG/` on merge.
+- `.github/workflows/tag-on-merge.yml` — the CalVer tag at the squash commit on merge.
 - `README.md` — user overview only; never agent guidance.
 
 ## Load these skills first (R0)
@@ -72,8 +72,8 @@ Canonical files:
 - PR-only. Every change lands through a pull request; the org-required
   `charly/pr-validator` validates the diff and body and arms native auto-merge on
   PASS. Direct pushes to `main` are blocked.
-- History lives in `CHANGELOG/` (written by `tag-on-merge` at merge time); the PR
-  body IS the changelog.
+- History is `git log`: the squash commit carries the PR's title and body, at the
+  CalVer tag `tag-on-merge` mints.
 - The authoritative rulebook is the umbrella `AGENTS.md` in
   `opencharly/opencharly` and `charly/AGENTS.md` in the charly repo. Do not
   restate its rules here.
