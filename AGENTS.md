@@ -4,8 +4,8 @@ Standalone runtime plugin repo owning the `charly docs` generator
 (`command:docs`, out-of-process). The plugin is a Go module at
 `candy/plugin-docs/` (module path
 `github.com/opencharly/plugin-docs/candy/plugin-docs`); the root `charly.yml`
-only declares `discover: candy` so the repo is a project and its candy is
-scanned.
+declares `discover: candy` and the `docs-resolve` bed, so the repo is a project
+and its candy is scanned.
 
 Canonical files:
 
@@ -23,11 +23,12 @@ Canonical files:
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at the squash commit on merge.
 - `README.md` — user overview only; never agent guidance.
 
-## Load these skills first (R0)
+## Load these skills first (C0)
 
 - `/charly-build:docs` — the `charly docs generate` verb, the site's generated
   trees, and the docs-repo regeneration flow. Load before changing any emitter.
-  This candy carries no `skill:` entity of its own.
+  The candy's `docs-skill:` entity carries only the routing; the prose is
+  `.agents/skills/docs/SKILL.md`.
 - `/charly-internals:plugin` — the plugin authoring reference: the `plugin:`
   block, the `command` provider class, the per-plugin CUE-schema contract.
 - `/charly-internals:marketplace` — the skill corpus the generator projects and its
@@ -44,8 +45,8 @@ Canonical files:
 - The merge gate is the **org-wide** `charly/pr-validator` (required check
   `validate / validate`, defined in `opencharly/.github`); this repo has **no**
   per-repo candy gate.
-- The R10 witness is the `docs-resolve` disposable local bed (declared in
-  `charly.yml`): it runs `charly docs generate` against a hermetic fixture and
+- The witness for this repo's docs path is the `docs-resolve` disposable local bed
+  (declared in `charly.yml`): it runs `charly docs generate` against a hermetic fixture and
   asserts the Go-module tag form resolves, that the landing projection lifts the
   hero tagline from under the README's badge lines while keeping the badges in the
   body, and that the CLI page path for a colon-carrying command word is the
@@ -63,9 +64,9 @@ Canonical files:
   **together** — the schema is the served declaration surface.
 - Keep the generator reading DECLARATIVE sources (`plugin.providers`, the
   per-plugin schema, each candy's `description:`) — parsing the host's rendered
-  Kong grammar would be the fragile shim R4 forbids.
-- An unresolvable `/charly-<plugin>:<skill>` cross-reference is a hard build
-  error by design: fix the reference in its owning candy, never weaken the gate.
+  Kong grammar would be the fragile shim C5 forbids.
+- An unresolvable harness cross-reference in a skill body is a hard build error
+  by design: fix the reference in its owning candy, never weaken the gate.
 
 ## Landing
 
