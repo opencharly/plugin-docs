@@ -39,8 +39,8 @@ plugin-docs:
               # live deployment — it proves the candy ships a buildable Go module (go.mod + the provider
               # main) the host can build and syscall.Exec for command:docs. Mirrors candy/plugin-alias +
               # candy/plugin-secrets (a trivial build-context `plugin: command` running `true`). The full
-              # generate → build → serve round trip is exercised by the live R10 bed (check-docs).
-              check: the docs command plugin ships a buildable Go module (go.mod + the provider package); the full `charly docs generate` end-to-end is exercised by the live R10 bed (check-docs)
+              # generate → build → serve round trip is exercised by the live witness bed (check-docs).
+              check: the docs command plugin ships a buildable Go module (go.mod + the provider package); the full `charly docs generate` end-to-end is exercised by the live witness bed (check-docs)
               id: docs-module-present
               context:
                 - build

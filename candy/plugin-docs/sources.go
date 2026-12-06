@@ -115,7 +115,7 @@ type repoRoot struct {
 }
 
 // repoRoots enumerates the superproject plus every box/<distro> submodule that is actually
-// checked out (delegates the walk to the shared sdk/candywalk kit — R3, the ONE discovery
+// checked out (delegates the walk to the shared sdk/candywalk kit — C4, the ONE discovery
 // abstraction the docs + marketplace generators share).
 func repoRoots(root string) ([]repoRoot, error) {
 	cr, err := candywalk.RepoRoots(root)
@@ -143,7 +143,7 @@ func repoRoots(root string) ([]repoRoot, error) {
 
 // walkRemote is the ONE remote-aware candywalk walk (CollectEntitiesRemote with the standalone
 // fetch) shared by the candy projection (collectEntities) and the candy-skill projection
-// (collectCandySkills) — R3, no duplicate walk.
+// (collectCandySkills) — C4, no duplicate walk.
 func walkRemote(roots []repoRoot) ([]candywalk.Entity, error) {
 	cr := make([]candywalk.Root, 0, len(roots))
 	for _, r := range roots {
@@ -161,7 +161,7 @@ func collectEntities(roots []repoRoot) ([]entity, error) {
 }
 
 // collectEntitiesFrom projects an ALREADY-walked entity set onto this generator's entity/
-// candyView/boxView — the R3 single-walk shape: generate() walks ONCE (walkRemote) and feeds
+// candyView/boxView — the single-walk shape: generate() walks ONCE (walkRemote) and feeds
 // both the candy projection (here) and the candy-skill projection (collectCandySkills) from
 // the same slice, never re-walking.
 func collectEntitiesFrom(ents []candywalk.Entity) ([]entity, error) {

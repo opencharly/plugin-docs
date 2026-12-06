@@ -1,4 +1,4 @@
-# Hermetic generate root for the generator-wiring tests (bare-clone green, R2).
+# Hermetic generate root for the generator-wiring tests (bare-clone green).
 #
 # A MINIMAL charly project: the ONE docs-site generation config node with the compiled-in
 # corpus DISABLED and no release/extra repos, so the catalog assembly walks only this tree

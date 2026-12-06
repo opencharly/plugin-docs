@@ -45,7 +45,7 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	}
 	fmt.Printf("charly docs: walking %d repo root(s): %s\n", len(roots), strings.Join(namespaces, ", "))
 
-	// ONE config-driven catalog assembly feeds both projections (R3): the docs: node from
+	// ONE config-driven catalog assembly feeds both projections (C4): the docs: node from
 	// <root>/charly.yml (decoded with the generated spec.DocsConfig types) drives the unioned
 	// entity set — the compiled-in corpus (compiled_plugins list + go.mod pins, fetched via the
 	// same DownloadRepo seam the closure walk uses), the release/extra repos, and the
@@ -85,13 +85,13 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	if err != nil {
 		return err
 	}
-	// Phase-3 ref-driven complement: project the candy `skill:` entities from the SAME
+	// The ref-driven complement: project the candy `skill:` entities from the SAME
 	// remote-aware walk (the marketplace corpus the docs generator also reads is stale until
 	// `charly marketplace generate` regenerates it — without this a moved candy's skill
-	// reference dangles, the R1 divergence the Phase-3 RDD surfaced). The projection mirrors
+	// reference dangles, the divergence the RDD surfaced). The projection mirrors
 	// plugin-marketplace's emit_skills.go.
 	//
-	// DEDUPE (R3): the corpus read and the candy walk project the SAME skill entities once the
+	// DEDUPE (C4): the corpus read and the candy walk project the SAME skill entities once the
 	// marketplace has been regenerated, and the walk itself visits a candy more than once (the
 	// superproject plus each box/<distro> closure that references it). Appending without a key
 	// check therefore fed the SAME card to generateSkills and generateRecipesIndex many times —

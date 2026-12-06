@@ -26,7 +26,7 @@ import (
 // Seeding those is therefore part of building a site, not a convenience.
 //
 // The ENTIRE environment is hermetic testdata, so the tests run in a bare clone with no external
-// charly/marketplace checkout and no network (the R2 gate): the generate root is testdata/project,
+// charly/marketplace checkout and no network (the hermetic gate): the generate root is testdata/project,
 // a minimal self-contained charly project (a docs: node with the compiled corpus DISABLED and no
 // release/extra repos, so the catalog assembly never fetches, plus the README/VISION/GRIEVANCES/
 // LIBERATION narratives the leaf passes project); the marketplace corpus is testdata/marketplace,
