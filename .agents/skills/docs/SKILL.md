@@ -110,9 +110,8 @@ cross-references.
 - `references/deploy.md` — step 4: the drift-proof deploy recipe, the two editing chains,
   and the hermetic test seams.
 
-## Cross-References
-
-- `/charly-tools:docs-site` — the candy and `check-docs` bed that builds and proves the site.
-- `/charly-internals:plugin` — placement, the provider model, the CUE-schema contract.
-- `/charly-internals:marketplace` — the skill corpus this site publishes.
-- `/charly-internals:guidance` — the shape a skill body must hold.
+Other skills that own part of this moment: `/charly-tools:docs-site` (the candy and
+`check-docs` bed that builds and proves the site), `/charly-internals:plugin` (placement,
+the provider model, the CUE-schema contract), `/charly-internals:marketplace` (the skill
+corpus this site publishes) and `/charly-internals:guidance` (the shape a skill body must
+hold).
