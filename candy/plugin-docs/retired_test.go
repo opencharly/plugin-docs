@@ -10,7 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// TestCollectCandySkills_SkipsRetiredRepo is the R10 gate for opencharly/plugin-docs#27: the
+// TestCollectCandySkills_SkipsRetiredRepo is the witness for opencharly/plugin-docs#27: the
 // candy-walk complement must never contribute a skill that came from a repo the corpus has
 // retired.
 //

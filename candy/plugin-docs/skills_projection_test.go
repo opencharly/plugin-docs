@@ -8,14 +8,14 @@ import (
 	"github.com/opencharly/spec/refs"
 )
 
-// TestCollectCandySkills_ProjectsMovedCandySkill is the R10 gate for the candy-skill
+// TestCollectCandySkills_ProjectsMovedCandySkill is the witness for the candy-skill
 // projection (collectCandySkills + the generate() append): a moved candy's skill: entity
 // (family + content + references) must project into the skill set from the SAME remote-aware
-// walk that resolves the candy. FAILS without the projection: the pre-Phase-3 generator read
-// skills ONLY from the (stale) marketplace corpus, so a moved candy's skill reference dangled.
+// walk that resolves the candy. FAILS without the projection: a generator that reads skills
+// ONLY from the marketplace corpus misses a moved candy's skill, whose reference then dangles.
 func TestCollectCandySkills_ProjectsMovedCandySkill(t *testing.T) {
 	// A synthetic local project referencing a REAL moved candy with a skill: entity. Use
-	// layer-ripgrep (the Phase-0 pilot — carries ripgrep-skill with family: tools).
+	// layer-ripgrep (a small pilot — carries ripgrep-skill with family: tools).
 	tag := newestTag(t, "github.com/opencharly/layer-ripgrep")
 	if _, err := refs.DownloadRepo("github.com/opencharly/layer-ripgrep", tag); err != nil {
 		t.Fatalf("fetch layer-ripgrep: %v", err)
@@ -56,7 +56,7 @@ func TestCollectCandySkills_ProjectsMovedCandySkill(t *testing.T) {
 	t.Logf("projected %d candy skills incl. ripgrep (family=tools)", len(skills))
 }
 
-// TestDedupeSkills_CorpusWinsAndWalkFillsGaps is the R10 gate for the recipes-index dedupe.
+// TestDedupeSkills_CorpusWinsAndWalkFillsGaps is the witness for the recipes-index dedupe.
 // The corpus read and the candy walk project the SAME skill entities once the marketplace has
 // been regenerated, and the walk visits a candy more than once; appending them unfiltered made
 // recipes/index.md list one card 2-3 times. FAILS without dedupeSkills: the merged slice carries

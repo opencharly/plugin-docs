@@ -10,15 +10,15 @@ import (
 	"github.com/opencharly/spec/refs"
 )
 
-// TestCollectEntitiesRemote_ResolvesMovedCandy is the R10 gate for the Phase-3 discovery
+// TestCollectEntitiesRemote_ResolvesMovedCandy is the witness for the discovery
 // change: collectEntities (sources.go) must resolve a MOVED candy's @github.com/opencharly/...
 // ref through the standalone fetch (refs.DownloadRepo — the SAME mechanism the runtime uses)
 // and return the entity with SourceRoot pointing at the FETCHED repo tree, so collectPlugins
-// reads schema/ from there. This test FAILS without the change: the pre-Phase-3 code used
-// candywalk.CollectEntities (pure local FS walk) which cannot resolve any remote ref.
+// reads schema/ from there. This test FAILS without the projection: a generator that walks
+// only the local filesystem (candywalk.CollectEntities) cannot resolve any remote ref.
 //
-// It uses a REAL standalone candy repo (layer-ripgrep — the Phase-0 pilot, small) fetched at
-// its newest tag, so it exercises the actual fetch path, not a stub.
+// It uses a REAL standalone candy repo (layer-ripgrep, a small pilot) fetched at its newest
+// tag, so it exercises the actual fetch path, not a stub.
 func TestCollectEntitiesRemote_ResolvesMovedCandy(t *testing.T) {
 	// Fetch the real moved candy repo at its newest tag (the standalone fetch the generator uses).
 	tag, err := refs.GitDefaultBranch(refs.RepoGitURL("github.com/opencharly/layer-ripgrep"))

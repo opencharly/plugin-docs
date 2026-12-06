@@ -1,4 +1,4 @@
-# Hermetic generate root for the docs-resolve R10 bed
+# Hermetic generate root for the docs-resolve witness bed
 # (candy/plugin-docs/testdata/bed-fixture).
 #
 # A MINIMAL charly project whose ONE docs-site generation config node DISABLES the

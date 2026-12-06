@@ -189,7 +189,7 @@ func generateProviderIndex(outRoot string, plugins []pluginEntity) (int, error) 
 		// versions at once. Without this tiebreaker the relative order of those rows falls
 		// back to the walk order, which shifts whenever ANY corpus pin changes and
 		// reshuffles the whole page. `page` is unique per plugin entity, so keying on it
-		// makes the output a pure function of the entity set (deterministic, R3/R4).
+		// makes the output a pure function of the entity set (deterministic).
 		return rows[i].page < rows[j].page
 	})
 
@@ -241,8 +241,8 @@ func generateProviderIndex(outRoot string, plugins []pluginEntity) (int, error) 
 
 	// distinctTotal, NOT len(rows): the caller prints this as "%d provider words", and the
 	// page written just below counts distinct words. Returning the row count made the console
-	// and the page disagree by exactly the number of multiply-served words — the same defect
-	// this commit fixes in the headline, surviving one function away (R3).
+	// and the page disagree by exactly the number of multiply-served words — the same defect,
+	// surviving one function away (C4).
 	return distinctTotal, (page{
 		Path:        "reference/providers.md",
 		Title:       "Provider index",

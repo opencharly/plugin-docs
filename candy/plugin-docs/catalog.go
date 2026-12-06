@@ -197,7 +197,7 @@ func compiledPluginRef(v string) (string, error) {
 
 // readCompiledPluginNames reads ONLY the compiled_plugins: list from a charly.yml that
 // declares the compiled-in corpus (the same one-field decode pluginsgen uses - one canonical
-// read of the list, R3).
+// read of the list, C4).
 //
 // An ABSENT manifest is the EMPTY compiled corpus: a minimal run root whose charly/charly.yml
 // does not exist (the standalone plugin-docs repo, say - its root has no compiled-corpus
@@ -294,7 +294,7 @@ func defaultRepoResolver() repoResolver {
 	}
 }
 
-// assembleCatalog is the generator ONE catalog assembly (R5). It unions
+// assembleCatalog is the generator ONE catalog assembly (C4). It unions
 //
 //   - the discovered/@github local closure - CollectEntitiesRemote over the superproject plus
 //     every box/<distro> submodule (the pre-existing remote-aware walk, kept as-is),

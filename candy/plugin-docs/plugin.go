@@ -20,7 +20,7 @@
 // host's Kong grammar renders every dynamic command word with a generic stub description, the
 // depth-1 `--help` is intercepted by the host, and plugin-served help comes in at least three
 // mutually incompatible formats (kong trees, custom usage lines, and parse errors). Parsing
-// those would be precisely the fragile shim R4 forbids. Every fact the site needs is already
+// those would be precisely the fragile shim C5 forbids. Every fact the site needs is already
 // declared: `plugin.providers`, the per-plugin schema/*.cue, and each candy's description:.
 package docs
 
