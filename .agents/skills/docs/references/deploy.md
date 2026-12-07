@@ -31,9 +31,9 @@ byte-no-op regeneration diff on `src/content/docs` — green:
    go.mod pin when the compiled corpus requires it, else to its newest CalVer tag
    (`refs.GitLatestTag`), and that revision's tree is fetched through `refs.DownloadRepo`,
    whose fetched trees are cached under `refs.RepoCacheDir()` — `$CHARLY_REPO_CACHE` when
-   set (a kept override naming the repos directory itself), else the `repos` entry of the
-   cache root from `storeroot` (`$XDG_CACHE_HOME/charly/repos`; `CHARLY_CACHE_HOME`, or the
-   compatibility `CHARLY_CACHE_DIR`, override the root; D-STORE-1). CI's fresh cache
+   set (an override naming the repos directory itself), else the `repos` entry of the cache
+   root from `storeroot` (`$XDG_CACHE_HOME/charly/repos`; `CHARLY_CACHE_HOME` or
+   `CHARLY_CACHE_DIR` name the root instead; D-STORE-1). CI's fresh cache
    resolves newer tags/content than a stale local one, so a stale local cache regenerates
    a site that differs from both the committed pages and CI's, and the drift gate stays
    red locally despite a correct `pins.tsv` and correct sources. When the gate is red,
