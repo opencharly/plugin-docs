@@ -18,8 +18,13 @@ func pluginSitePathFor(seg string) string { return "/reference/plugin/" + seg + 
 // RETIRED OR GONE ENTITIES ARE NOT PAGES (existence.go): a repo the corpus retired contributes
 // no page, and a versioned entity its repo no longer defines at the newest tag contributes no
 // page, even though a historical tag in the pinned closure still defines it.
-func generateEntities(outRoot string, entities []entity, pluginNames map[string]bool, retired retiredSet, exist *entityExistence) (candies, boxes int, err error) {
+// emitCandy and emitBox select the candy and box projections; an entity of a projection the
+// site does not emit gets no page.
+func generateEntities(outRoot string, entities []entity, pluginNames map[string]bool, retired retiredSet, exist *entityExistence, emitCandy, emitBox bool) (candies, boxes int, err error) {
 	for _, e := range entities {
+		if (e.IsBox && !emitBox) || (!e.IsBox && !emitCandy) {
+			continue
+		}
 		keep, reason, err := entityStillDefined(e, retired, exist)
 		if err != nil {
 			return 0, 0, err

@@ -116,6 +116,11 @@ func generatePlugins(outRoot string, plugins []pluginEntity) (int, error) {
 		if v := p.Version(); v != "" {
 			fmt.Fprintf(&b, "| **Version** | `%s` |\n", v)
 		}
+		// The release this page documents: the path names the repository only, so the
+		// release is stated on the page.
+		if _, release := splitRemoteNamespace(p.Namespace); release != "" {
+			fmt.Fprintf(&b, "| **Release** | `%s` |\n", release)
+		}
 		fmt.Fprintf(&b, "| **Candy** | `%s` |\n\n", p.Name)
 
 		b.WriteString(p.PlacementNote())

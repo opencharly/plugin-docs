@@ -71,11 +71,14 @@ func sanitizeSegment(s string) string {
 // sees AND what every link points at — a raw identity (a repo path, a CalVer tag) can never
 // leak a dot or a colon into a page's directory or file name. The unsanitized identity stays
 // available for display and sorting (Namespace/Name/Slug are untouched).
+// PathSegment is the entity's page path below its tree. A fetched entity's namespace is its
+// repository without the release, so the path stays the same across releases.
 func (e entity) PathSegment() string {
 	if e.Namespace == "" {
 		return sanitizeSegment(e.Name)
 	}
-	return sanitizeSegment(e.Namespace) + "/" + sanitizeSegment(e.Name)
+	repo, _ := splitRemoteNamespace(e.Namespace)
+	return sanitizeSegment(repo) + "/" + sanitizeSegment(e.Name)
 }
 
 // Slug is the entity's display name, namespace-qualified.

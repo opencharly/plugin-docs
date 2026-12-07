@@ -15,57 +15,96 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// docsKind is the kind discriminator of the docs: generation config node (the closed
-// #DocsConfig contract in spec/schema/docs.cue - the ONE docs-site generation config entity
-// per repo, discovered by the same name-first walk as skill:/hook:/marketplace: entities).
-const docsKind = "docs"
+// docKind is the kind discriminator of a repository's documentation-site node: DESIGN's `doc`
+// kind, the #Doc contract (spec's schema/doc.cue), discovered by the same name-first walk as the
+// skill:, hook: and marketplace: entities.
+const docKind = "doc"
 
-// siteConfig is the docs: node RESOLVED generation config: spec.DocsConfig decoded from
-// <root>/charly.yml with the CUE defaults applied. It is the single config source for the
-// catalog assembly - where the compiled corpus is declared, where its go.mod pins live, and
-// which release/extra repos to document. Every path and toggle comes from the config (or its
-// schema defaults); no generation knob is hardcoded.
+// The paths, below the generation root (a charly checkout), of what the site derives from the
+// product rather than from the doc node: the compiled-in plugin list, the go.mod that pins it, and
+// the corpus of every out-of-process plugin the product resolves by word. A missing file is an
+// empty set, so a root that is not a charly checkout (a test fixture, the plugin's own repo)
+// documents only its own tree.
+const (
+	compiledPluginsPath = "charly/charly.yml"
+	goModPath           = "charly/go.mod"
+	productCorpusPath   = "charly/plugin_corpus.txt"
+)
+
+// docProjections is every reference projection a site emits, in the order #Doc lists them;
+// a doc node that names none emits all of them.
+var docProjections = []string{"recipe", "cli", "registry", "candy", "box", "plugin", "landing"}
+
+// siteConfig is the generation config: the doc node decoded into spec.Doc, with #Doc's
+// defaults applied (spec types carry no CUE default), plus the product corpus.
 type siteConfig struct {
-	// compiledEnabled gates the compiled-in plugin corpus assembly (spec default: true).
-	compiledEnabled bool
-	// compiledPluginsPath is the charly.yml whose compiled_plugins: list declares the
-	// compiled-in corpus (spec default: "charly/charly.yml" - the charly repo own
-	// charly.yml at the umbrella root).
-	compiledPluginsPath string
-	// goModPath is the go.mod whose require: pins the compiled corpus modules and the
-	// release repos (spec default: "charly/charly/go.mod").
-	goModPath string
-	// releaseRepos / extraRepos are bare candy repo names (plugin-review, plugin-pipeline,
-	// plugin-gh, ...) documented outside the compiled corpus. Release repos resolve like a
-	// go.mod require: entry - from the compiled corpus go.mod when present, else the repo
-	// latest CalVer tag at generation time. Extra repos skip the go.mod check entirely.
+	// releaseRepos / extraRepos are bare repository names in the opencharly organization: the
+	// product's out-of-process plugin corpus and the node's release_repo, then the node's
+	// extra_repo. Each resolves at its go.mod pin when the product's go.mod requires it, else at
+	// its newest release.
 	releaseRepos []string
 	extraRepos   []string
+	// projection is the set of reference projections to emit.
+	projection map[string]bool
+	// landing is the document, below the generation root, the landing page is projected from.
+	landing string
+	// handAuthored are the hand-written trees of the site, which the generator never writes.
+	handAuthored []string
 }
 
-// defaultSiteConfig returns siteConfig at the schema CUE defaults - what an ABSENT docs:
-// node means (every #DocsConfig field carries a default, so no node is just all-defaults).
-// An absent node therefore behaves EXACTLY like the pre-config generator: the compiled corpus
-// is read from charly/charly.yml + charly/charly/go.mod and no release/extra repos exist.
+// emits reports whether the site emits the named projection.
+func (c siteConfig) emits(projection string) bool { return c.projection[projection] }
+
+// defaultSiteConfig is what a root without a doc node generates: every projection, the README
+// landing, and no repositories beyond the product's own.
 func defaultSiteConfig() siteConfig {
-	return siteConfig{
-		compiledEnabled:     true,
-		compiledPluginsPath: "charly/charly.yml",
-		goModPath:           "charly/charly/go.mod",
+	all := make(map[string]bool, len(docProjections))
+	for _, w := range docProjections {
+		all[w] = true
 	}
+	return siteConfig{projection: all, landing: "README.md"}
 }
 
-// readDocsConfig reads and decodes the docs: node from <root>/charly.yml into the generated
-// spec.DocsConfig types, and resolves the CUE defaults onto a siteConfig. The node is
-// name-first (<name>: {docs: <body>}), exactly as the shared walk discovers it; the node
-// NAME is irrelevant, the kind discriminator is what matters, and more than one docs: node is
-// a configuration error (the schema contract: ONE docs-site generation config per repo).
-//
-// The generated types drop CUE defaults (every bool field is omitempty), so a *true | bool
-// field decodes false whether absent or explicitly false. Presence of the compiled corpus
-// sources.compiled.enabled toggle is therefore read off the RAW yaml node before the decode;
-// everything else is default-by-zero-value.
-func readDocsConfig(root string) (siteConfig, error) {
+// readProductCorpus returns the bare repository names of the product's out-of-process plugin
+// corpus — charly's own index of every plugin it resolves by word, one github.com/opencharly/<repo>
+// path per line. An absent file is an empty corpus.
+func readProductCorpus(root string) ([]string, error) {
+	raw, err := os.ReadFile(filepath.Join(root, productCorpusPath))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		name, ok := strings.CutPrefix(line, "github.com/opencharly/")
+		if !ok {
+			return nil, fmt.Errorf("%s: entry %q is outside the opencharly organization", productCorpusPath, line)
+		}
+		out = append(out, name)
+	}
+	return out, nil
+}
+
+// orgRepoName returns the bare name of a #Repo in the opencharly organization on GitHub.
+func orgRepoName(r string) (string, error) {
+	name, ok := strings.CutPrefix(r, "opencharly/")
+	if !ok || name == "" || strings.Contains(name, "/") {
+		return "", fmt.Errorf("doc: repository %q is not an opencharly repository on GitHub", r)
+	}
+	return name, nil
+}
+
+// readDocConfig reads the doc node from <root>/charly.yml into spec.Doc and resolves it, with
+// the product corpus, onto a siteConfig. The node is name-first (<name>: {doc: <body>}), as the
+// shared walk discovers it: the name is irrelevant, the kind discriminator decides, and a
+// repository has one documentation site, so a second doc node is an error.
+func readDocConfig(root string) (siteConfig, error) {
 	raw, err := os.ReadFile(filepath.Join(root, unifiedFileName))
 	if err != nil {
 		return siteConfig{}, fmt.Errorf("read %s: %w", filepath.Join(root, unifiedFileName), err)
@@ -74,89 +113,54 @@ func readDocsConfig(root string) (siteConfig, error) {
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return siteConfig{}, fmt.Errorf("parse %s: %w", filepath.Join(root, unifiedFileName), err)
 	}
-
-	var d spec.DocsConfig
+	var d spec.Doc
 	found := 0
-	for _, node := range doc { // name-first: entity name -> kind discriminator map
+	for _, node := range doc {
 		if node.Kind != yaml.MappingNode {
-			continue // the prepended version: header / directives are not entities
+			continue // a directive, not an entity
 		}
 		for i := 0; i+1 < len(node.Content); i += 2 {
-			if node.Content[i].Value != docsKind {
+			if node.Content[i].Value != docKind {
 				continue
 			}
 			found++
 			if err := node.Content[i+1].Decode(&d); err != nil {
-				return siteConfig{}, fmt.Errorf("decode docs: node: %w", err)
+				return siteConfig{}, fmt.Errorf("decode doc: node: %w", err)
 			}
 		}
-	}
-	if found == 0 {
-		return defaultSiteConfig(), nil
 	}
 	if found > 1 {
-		return siteConfig{}, fmt.Errorf("%s declares %d docs: nodes; the schema contract is ONE docs-site generation config per repo", filepath.Join(root, unifiedFileName), found)
+		return siteConfig{}, fmt.Errorf("%s declares %d doc: nodes; a repository has one documentation site", filepath.Join(root, unifiedFileName), found)
 	}
-
-	cfg := siteConfig{
-		compiledEnabled:     true, // CUE default *true
-		compiledPluginsPath: "charly/charly.yml",
-		goModPath:           "charly/charly/go.mod",
-		releaseRepos:        append([]string(nil), d.Sources.ReleaseRepos...),
-		extraRepos:          append([]string(nil), d.Sources.ExtraRepos...),
+	cfg := defaultSiteConfig()
+	corpus, err := readProductCorpus(root)
+	if err != nil {
+		return siteConfig{}, err
 	}
-	if v := d.Sources.Compiled.CompiledPluginsPath; v != "" {
-		cfg.compiledPluginsPath = v
-	}
-	if v := d.Sources.Compiled.GoModPath; v != "" {
-		cfg.goModPath = v
-	}
-	// The enabled toggle CUE default is *true, which the omitempty bool cannot represent -
-	// probe the raw node for an EXPLICIT value.
-	if n := yamlChild(nodeByKind(doc, docsKind), "sources", "compiled", "enabled"); n != nil {
-		var enabled bool
-		if err := n.Decode(&enabled); err != nil {
-			return siteConfig{}, fmt.Errorf("decode docs: sources.compiled.enabled: %w", err)
+	cfg.releaseRepos = append(cfg.releaseRepos, corpus...)
+	for _, set := range []struct {
+		in  []string
+		out *[]string
+	}{{d.ReleaseRepo, &cfg.releaseRepos}, {d.ExtraRepo, &cfg.extraRepos}} {
+		for _, r := range set.in {
+			name, err := orgRepoName(r)
+			if err != nil {
+				return siteConfig{}, err
+			}
+			*set.out = append(*set.out, name)
 		}
-		cfg.compiledEnabled = enabled
 	}
+	if len(d.Projection) > 0 {
+		cfg.projection = make(map[string]bool, len(d.Projection))
+		for _, w := range d.Projection {
+			cfg.projection[w] = true
+		}
+	}
+	if d.Landing != "" {
+		cfg.landing = d.Landing
+	}
+	cfg.handAuthored = append(cfg.handAuthored, d.HandAuthored...)
 	return cfg, nil
-}
-
-// nodeByKind returns the value body of the FIRST top-level node carrying the given kind
-// discriminator ("" when absent). readDocsConfig guarantees exactly one such node, so the
-// FIRST is THE node.
-func nodeByKind(doc map[string]yaml.Node, kind string) *yaml.Node {
-	for _, node := range doc {
-		if node.Kind != yaml.MappingNode {
-			continue
-		}
-		for i := 0; i+1 < len(node.Content); i += 2 {
-			if node.Content[i].Value == kind {
-				return node.Content[i+1]
-			}
-		}
-	}
-	return nil
-}
-
-// yamlChild walks nested mapping keys from a yaml node, returning the value node for the key
-// path or nil when any level is absent or not a mapping.
-func yamlChild(n *yaml.Node, keys ...string) *yaml.Node {
-	for _, k := range keys {
-		if n == nil || n.Kind != yaml.MappingNode {
-			return nil
-		}
-		next := (*yaml.Node)(nil)
-		for i := 0; i+1 < len(n.Content); i += 2 {
-			if n.Content[i].Value == k {
-				next = n.Content[i+1]
-				break
-			}
-		}
-		n = next
-	}
-	return n
 }
 
 // compiledPluginRef maps a go.mod require version for a compiled plugin module - the Go-tag
@@ -331,7 +335,7 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 		if versions != nil {
 			return nil
 		}
-		v, err := readGoModVersions(filepath.Join(root, cfg.goModPath))
+		v, err := readGoModVersions(filepath.Join(root, goModPath))
 		if err != nil {
 			return err
 		}
@@ -342,7 +346,9 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 	// Fetched roots are deduped by repoPath:ref - the same identity key the closure walk uses
 	// for its own fetches - so a repo fetched twice at the same ref is walked once.
 	fetched := make(map[string]bool)
+	resolved := make(map[string]string)
 	appendFetchedRoot := func(repoPath, ref string) error {
+		resolved[repoPath] = ref
 		key := repoPath + ":" + ref
 		if fetched[key] {
 			return nil
@@ -356,8 +362,8 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 		return nil
 	}
 
-	if cfg.compiledEnabled {
-		names, err := readCompiledPluginNames(filepath.Join(root, cfg.compiledPluginsPath))
+	{
+		names, err := readCompiledPluginNames(filepath.Join(root, compiledPluginsPath))
 		if err != nil {
 			return nil, nil, err
 		}
@@ -369,7 +375,7 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 			}
 			ver, ok := versions[mod]
 			if !ok {
-				return nil, nil, fmt.Errorf("compiled plugin %q: no require pin for %s in %s (a compiled plugin must be pinned in the compiled corpus go.mod)", name, mod, cfg.goModPath)
+				return nil, nil, fmt.Errorf("compiled plugin %q: no require pin for %s in %s (a compiled plugin must be pinned in the compiled corpus go.mod)", name, mod, goModPath)
 			}
 			ref, err := compiledPluginRef(ver)
 			if err != nil {
@@ -433,7 +439,7 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 	if err != nil {
 		return nil, nil, err
 	}
-	return dedupeEntities(raw), compiled, nil
+	return selectOneRelease(dedupeEntities(raw), resolved), compiled, nil
 }
 
 // dedupeEntities collapses identical remote entities. The closure walk fetches every

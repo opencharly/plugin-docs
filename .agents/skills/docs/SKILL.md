@@ -72,12 +72,15 @@ cross-references.
    `guides/`. Generation never writes those pages, but it reads them — the link gate
    fails on a dead site-absolute link in them, exactly as in a generated page.
 
-3. **Declare the generation config in ONE `docs:` node** in the project's top-level
-   `charly.yml`. The node is CUE-contract-sourced (`#DocsConfig` in
-   `spec/schema/docs.cue`, decoded into the generated `spec.DocsConfig`) and names the
-   sources, the marketplace path, the projections, the hand-authored tree and the gates.
-   More than one node is a configuration error; an absent node decodes to the schema
-   defaults, so a project that declares nothing generates too.
+3. **Declare the site in ONE `doc:` node** in the project's top-level `charly.yml`:
+   DESIGN's `doc` kind, `#Doc` in spec's `schema/doc.cue`, decoded into `spec.Doc`. It names
+   the repositories documented beside the product (`release_repo`, `extra_repo`, as
+   `owner/name`, each at its newest release), the projections the site emits (`projection`,
+   all by default), the hand-written trees (`hand_authored`) and the landing source
+   (`landing`, `README.md` by default). The product's own plugins need no listing: the
+   compiled list and `charly/plugin_corpus.txt` of the charly checkout are read directly.
+   More than one node is a configuration error; a project without one generates with the
+   defaults.
 
 4. **Land a source change producer-first.** Every page is a projection: a candy
    `description:`, a plan step or a skill's prose re-projects its page, so the committed

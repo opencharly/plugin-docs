@@ -25,10 +25,11 @@ import (
 // the hero, the Starlight template choice, and the <title> override. It is assembled here, and the
 // reasons for each choice are recorded in the emitted comments so the next person to touch it does
 // not have to rediscover them.
-func generateLanding(root, out string) error {
-	raw, err := os.ReadFile(filepath.Join(root, "README.md"))
+// src is the landing document (the doc node's landing, README.md by default).
+func generateLanding(src, out string) error {
+	raw, err := os.ReadFile(src)
 	if err != nil {
-		return fmt.Errorf("read README.md: %w", err)
+		return fmt.Errorf("read the landing document %s: %w", filepath.Base(src), err)
 	}
 	body := string(raw)
 

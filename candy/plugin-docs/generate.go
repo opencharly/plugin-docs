@@ -19,8 +19,8 @@ import (
 // the counter-example — two thirds of it was README prose maintained twice, across a submodule
 // boundary, under a footnote claiming nothing on the site was a hand-maintained copy.
 //
-// root is the charly checkout (the catalog walk: candy/, box/, the docs: node) AND the landing
-// source (README.md). narrativeDir holds the four narrative sources (SOUL/VISION/GRIEVANCES/
+// root is the charly checkout (the catalog walk: candy/, box/, the doc node) AND the landing
+// source (the doc node's landing, README.md by default). narrativeDir holds the four narrative sources (SOUL/VISION/GRIEVANCES/
 // LIBERATION); it defaults to root (one repo) and is pointed at the umbrella checkout once those
 // pages move there, while the catalog and the landing stay on charly.
 func generate(root, out, pluginsDir, narrativeDir string) error {
@@ -45,13 +45,16 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	}
 	fmt.Printf("charly docs: walking %d repo root(s): %s\n", len(roots), strings.Join(namespaces, ", "))
 
-	// ONE config-driven catalog assembly feeds both projections (C4): the docs: node from
-	// <root>/charly.yml (decoded with the generated spec.DocsConfig types) drives the unioned
+	// ONE config-driven catalog assembly feeds both projections (C4): the doc node from
+	// <root>/charly.yml (decoded into spec.Doc) and the product corpus drive the unioned
 	// entity set — the compiled-in corpus (compiled_plugins list + go.mod pins, fetched via the
 	// same DownloadRepo seam the closure walk uses), the release/extra repos, and the
 	// discovered/@github local closure. Placement (compiled) comes back from the SAME assembly.
-	cfg, err := readDocsConfig(root)
+	cfg, err := readDocConfig(root)
 	if err != nil {
+		return err
+	}
+	if err := checkHandAuthored(cfg.handAuthored); err != nil {
 		return err
 	}
 	rawEnts, compiled, err := assembleCatalog(root, cfg, defaultRepoResolver())
@@ -129,32 +132,43 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	// Emit. The skill pass collects unresolvable cross-references rather than failing on the
 	// first one, so a contributor sees every broken reference in a single run. The gate above
 	// already validated the same inputs, so this second check is a redundant safety net.
-	skillPages, dangling, err := generateSkills(out, skills, market, resolver)
-	if err != nil {
-		return err
-	}
-	if err := danglingError(dangling); err != nil {
-		return err
+	var skillPages int
+	if cfg.emits("recipe") {
+		var dangling []danglingRef
+		skillPages, dangling, err = generateSkills(out, skills, market, resolver)
+		if err != nil {
+			return err
+		}
+		if err := danglingError(dangling); err != nil {
+			return err
+		}
 	}
 
-	pluginPages, err := generatePlugins(out, plugins)
-	if err != nil {
-		return err
+	var pluginPages, providerWords, cliPages, candyPages, boxPages int
+	if cfg.emits("plugin") {
+		if pluginPages, err = generatePlugins(out, plugins); err != nil {
+			return err
+		}
 	}
-	providerWords, err := generateProviderIndex(out, plugins)
-	if err != nil {
-		return err
+	if cfg.emits("registry") {
+		if providerWords, err = generateProviderIndex(out, plugins); err != nil {
+			return err
+		}
 	}
-	cliPages, err := generateCLI(out, plugins)
-	if err != nil {
-		return err
+	if cfg.emits("cli") {
+		if cliPages, err = generateCLI(out, plugins); err != nil {
+			return err
+		}
 	}
-	candyPages, boxPages, err := generateEntities(out, entities, pluginNames, retired, newEntityExistence())
-	if err != nil {
-		return err
+	if cfg.emits("candy") || cfg.emits("box") {
+		if candyPages, boxPages, err = generateEntities(out, entities, pluginNames, retired, newEntityExistence(), cfg.emits("candy"), cfg.emits("box")); err != nil {
+			return err
+		}
 	}
-	if err := generateRecipesIndex(out, skills, market); err != nil {
-		return err
+	if cfg.emits("recipe") {
+		if err := generateRecipesIndex(out, skills, market); err != nil {
+			return err
+		}
 	}
 	// Count the landing page in the recipes tally: it is a page like any other, so leaving it out
 	// under-reports by one, and a tally nobody can reconcile against the tree is worse than no tally.
@@ -173,8 +187,10 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	}
 	// The home page is a projection of README.md — see gen_landing.go for why it stopped being
 	// hand-authored. It must be emitted BEFORE the link gates, which check it like any other page.
-	if err := generateLanding(root, out); err != nil {
-		return err
+	if cfg.emits("landing") {
+		if err := generateLanding(filepath.Join(root, cfg.landing), out); err != nil {
+			return err
+		}
 	}
 
 	// The whole-site link gate runs LAST, over generated and hand-authored pages alike — the
@@ -207,3 +223,20 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 
 // gate-before-prune: see generate.go
 // gate-before-prune: see generate.go (collectDangling before the prune)
+
+// generatedTrees are the top-level entries of the content tree the generator owns and rewrites.
+var generatedTrees = []string{"index.md", "grievances.md", "vision.md", "liberation.md", "soul.md", "reference", "recipes"}
+
+// checkHandAuthored refuses a doc node that names a generated tree as hand-written: the
+// generator rewrites those trees whole, so a tree cannot be both.
+func checkHandAuthored(trees []string) error {
+	for _, t := range trees {
+		top := strings.SplitN(strings.Trim(filepath.ToSlash(t), "/"), "/", 2)[0]
+		for _, g := range generatedTrees {
+			if top == g {
+				return fmt.Errorf("doc: hand_authored %q is a tree the generator writes (%s)", t, g)
+			}
+		}
+	}
+	return nil
+}

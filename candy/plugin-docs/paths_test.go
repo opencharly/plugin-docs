@@ -99,18 +99,19 @@ func assertSlugSafe(t *testing.T, what string, parts ...string) {
 
 // TestPathCoherenceSlugSafe locks the construction property the sanitizer exists for: the
 // emitted page file, the served URL and every link target are the SAME string, and no dot or
-// colon survives in any segment. Representative entities: a github.com-namespaced remote
-// plugin candy with a version tag (the case that broke the site), a namespaced distro box, a
-// plain superproject candy, and a CLI word.
+// colon survives in any segment, and a fetched entity's path carries its repository but not
+// its release. Representative entities: a github.com-namespaced remote plugin candy, a
+// namespaced distro box, a plain superproject candy, and a CLI word.
 func TestPathCoherenceSlugSafe(t *testing.T) {
 	// A remote plugin candy: Namespace carries the fetched repo path + CalVer tag (the
-	// catalog assembly records Namespace = "repoPath:ref" for every remote root).
+	// catalog assembly records Namespace = "repoPath:ref" for every remote root); the path
+	// drops the release.
 	remote := pluginEntity{entity: entity{
 		Name:      "plugin-check",
 		Namespace: "github.com/opencharly/plugin-check:v2026.242.2127",
 		Candy:     &candyView{Version: "2026.242.2127", Plugin: &spec.Plugin{}},
 	}}
-	seg := "github-com-opencharly-plugin-check-v2026-242-2127/plugin-check"
+	seg := "github-com-opencharly-plugin-check/plugin-check"
 
 	if got := remote.PathSegment(); got != seg {
 		t.Errorf("remote PathSegment() = %q, want %q", got, seg)
@@ -193,5 +194,20 @@ func TestPathCoherenceSlugSafe(t *testing.T) {
 	assertSlugSafe(t, "cliPage", cliPage)
 	if want := "/reference/cli/" + word + "/"; "/"+strings.TrimSuffix(cliPage, ".md")+"/" != want {
 		t.Errorf("cli page file %s does not serve at %s", cliPage, want)
+	}
+}
+
+// TestPathSegmentIsStableAcrossReleases — a page's path does not move with the release its
+// entity was generated from, so a hand-written link to it survives the next release.
+func TestPathSegmentIsStableAcrossReleases(t *testing.T) {
+	older := entity{Name: "plugin-check", Namespace: "github.com/opencharly/plugin-check:v2026.242.2127"}
+	newer := entity{Name: "plugin-check", Namespace: "github.com/opencharly/plugin-check:v2026.341.1434"}
+	goTag := entity{Name: "plugin-check", Namespace: "github.com/opencharly/plugin-check:v0.2026341.1434"}
+	if older.PathSegment() != newer.PathSegment() || newer.PathSegment() != goTag.PathSegment() {
+		t.Fatalf("the path moves with the release: %q, %q, %q", older.PathSegment(), newer.PathSegment(), goTag.PathSegment())
+	}
+	local := entity{Name: "web", Namespace: "fedora"}
+	if got := local.PathSegment(); got != "fedora/web" {
+		t.Errorf("local PathSegment() = %q, want fedora/web", got)
 	}
 }

@@ -9,7 +9,7 @@ import (
 )
 
 // TestPinnedSpecResolvesMixedTagForms is the CONTRACT TEST for this repo's spec
-// pin. The catalog resolves extra_repos/release_repos through refs.GitLatestTag
+// pin. The catalog resolves extra_repo/release_repo repositories through refs.GitLatestTag
 // (defaultRepoResolver, catalog.go), so plugin-docs' RESOLUTION BEHAVIOUR comes
 // from its pinned github.com/opencharly/spec. A repo mid-migration carries BOTH
 // tag encodings — the plain CalVer v<YYYY>.<DDD>.<HHMM> and the Go-module form
