@@ -193,6 +193,10 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 		}
 	}
 
+	if err := unlinkUnemitted(out, cfg.emits); err != nil {
+		return err
+	}
+
 	// The whole-site link gate runs LAST, over generated and hand-authored pages alike — the
 	// harness cross-reference gate above only ever covered `/charly-<plugin>:<skill>` references
 	// inside skill bodies, which is why a dead `/recipes/` link once shipped on a green build.

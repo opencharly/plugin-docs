@@ -31,9 +31,18 @@ const (
 	productCorpusPath   = "charly/plugin_corpus.txt"
 )
 
-// docProjections is every reference projection a site emits, in the order #Doc lists them;
+// docProjections is every reference projection #Doc lists, each with the site path its
+// pages live under (the landing page is the site root, which no projection path holds);
 // a doc node that names none emits all of them.
-var docProjections = []string{"recipe", "cli", "registry", "candy", "box", "plugin", "landing"}
+var docProjections = map[string]string{
+	"recipe":   "/recipes/",
+	"cli":      "/reference/cli/",
+	"registry": "/reference/providers/",
+	"candy":    "/reference/candy/",
+	"box":      "/reference/box/",
+	"plugin":   "/reference/plugin/",
+	"landing":  "",
+}
 
 // siteConfig is the generation config: the doc node decoded into spec.Doc, with #Doc's
 // defaults applied (spec types carry no CUE default), plus the product corpus.
@@ -59,7 +68,7 @@ func (c siteConfig) emits(projection string) bool { return c.projection[projecti
 // landing, and no repositories beyond the product's own.
 func defaultSiteConfig() siteConfig {
 	all := make(map[string]bool, len(docProjections))
-	for _, w := range docProjections {
+	for w := range docProjections {
 		all[w] = true
 	}
 	return siteConfig{projection: all, landing: "README.md"}

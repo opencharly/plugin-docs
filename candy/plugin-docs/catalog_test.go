@@ -189,7 +189,7 @@ func TestReadDocConfigRoundTrip(t *testing.T) {
 	if got := strings.Join(cfg.extraRepos, ","); got != "plugin-gh" {
 		t.Errorf("extraRepos = %q, want extra_repo", got)
 	}
-	for _, w := range docProjections {
+	for w := range docProjections {
 		if want := w == "registry" || w == "plugin"; cfg.emits(w) != want {
 			t.Errorf("emits(%q) = %v, want %v", w, cfg.emits(w), want)
 		}
@@ -211,7 +211,7 @@ func TestReadDocConfigRoundTrip(t *testing.T) {
 	if !reflect.DeepEqual(cfg2, defaultSiteConfig()) {
 		t.Errorf("no doc node = %+v, want the defaults", cfg2)
 	}
-	for _, w := range docProjections {
+	for w := range docProjections {
 		if !cfg2.emits(w) {
 			t.Errorf("default emits(%q) = false", w)
 		}

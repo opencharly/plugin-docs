@@ -76,7 +76,8 @@ cross-references.
    DESIGN's `doc` kind, `#Doc` in spec's `schema/doc.cue`, decoded into `spec.Doc`. It names
    the repositories documented beside the product (`release_repo`, `extra_repo`, as
    `owner/name`, each at its newest release), the projections the site emits (`projection`,
-   all by default), the hand-written trees (`hand_authored`) and the landing source
+   all by default; a generated link into a page set left out is plain text, while a
+   hand-written one fails the link gate), the hand-written trees (`hand_authored`) and the landing source
    (`landing`, `README.md` by default). The product's own plugins need no listing: the
    compiled list and `charly/plugin_corpus.txt` of the charly checkout are read directly.
    More than one node is a configuration error; a project without one generates with the
