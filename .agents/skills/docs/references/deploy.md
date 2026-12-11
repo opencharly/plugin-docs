@@ -79,4 +79,6 @@ generated landing links to. The fetch seams — the `repoResolver` pair, `downlo
 fetched the real corpus would depend on whatever the pinned marketplace checkout holds,
 so the fixtures pin the input. The `CHARLY_DOCS_MARKETPLACE` environment override wins
 over the fixture corpus when set, which lets a check bed pass a freshly regenerated
-corpus. Resolution against real remote tags is the `docs-resolve` bed's to prove.
+corpus. The ONE deliberate network test is
+`TestCollectEntitiesRemote_ResolvesMovedCandy`, which fetches the real `layer-ripgrep`
+pilot repo at its newest tag to prove the actual `refs.DownloadRepo` fetch path.
