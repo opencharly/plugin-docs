@@ -37,9 +37,6 @@ import (
 //go:embed schema/*.cue
 var schemaFS embed.FS
 
-// calver is the candy's identity CalVer (advertised over Describe).
-const calver = "2026.215.1140"
-
 // NewProvider returns the docs command provider for out-of-proc serving (or in-proc
 // registration, were the plugin ever listed in compiled_plugins).
 func NewProvider() pb.ProviderServer { return &provider{} }
@@ -50,9 +47,7 @@ func NewProvider() pb.ProviderServer { return &provider{} }
 // command's args are pass-through CLI tokens rather than a structured plugin_input (so the
 // capability carries no InputDef).
 func NewMeta() pb.PluginMetaServer {
-	return sdk.NewMeta(calver,
-		[]sdk.ProvidedCapability{{Class: "command", Word: "docs"}},
-		schemaFS)
+	return sdk.NewMeta([]sdk.ProvidedCapability{{Class: "command", Word: "docs"}}, schemaFS)
 }
 
 // CliMain is the OUT-OF-PROCESS command entry — the placement this plugin actually ships in.

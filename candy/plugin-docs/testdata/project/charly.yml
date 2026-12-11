@@ -1,11 +1,9 @@
-# Hermetic generate root for the generator-wiring tests (bare-clone green).
+# Hermetic generate root for the generator-wiring tests.
 #
-# A MINIMAL charly project: the ONE docs-site generation config node with the compiled-in
-# corpus DISABLED and no release/extra repos, so the catalog assembly walks only this tree
-# and performs zero fetches — no network, no external charly/marketplace checkout. The shape
-# mirrors the docs: node TestGenerateRegenNoOp builds in-memory (catalog_test.go).
-docs:
-    docs:
-        sources:
-            compiled:
-                enabled: false
+# A minimal charly project: one doc node and no repositories beyond its own, and no
+# charly/charly.yml compiled list or plugin corpus, so the catalog walks only this tree and
+# fetches nothing — no network, no charly or marketplace checkout. The node mirrors the one
+# TestGenerateRegenNoOp builds in memory (catalog_test.go).
+site:
+    doc:
+        description: The fixture site.

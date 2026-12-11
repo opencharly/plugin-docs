@@ -27,8 +27,8 @@ import (
 //
 // The ENTIRE environment is hermetic testdata, so the tests run in a bare clone with no external
 // charly/marketplace checkout and no network (the hermetic gate): the generate root is testdata/project,
-// a minimal self-contained charly project (a docs: node with the compiled corpus DISABLED and no
-// release/extra repos, so the catalog assembly never fetches, plus the README/VISION/GRIEVANCES/
+// a minimal self-contained charly project (a doc node, no compiled list, no plugin corpus and no
+// release/extra repositories, so the catalog assembly never fetches, plus the README/VISION/GRIEVANCES/
 // LIBERATION narratives the leaf passes project); the marketplace corpus is testdata/marketplace,
 // a one-plugin fixture whose refs/skills are internally consistent (every fixture card body
 // carries no unresolved harness reference — corpus completeness of the published marketplace repo
@@ -147,8 +147,8 @@ func fileExists(p string) bool {
 }
 
 // fixtureProjectRoot returns the hermetic generate root: testdata/project, a MINIMAL
-// self-contained charly project. Its charly.yml carries a docs: node with the compiled-in corpus
-// DISABLED and no release/extra repos, so the catalog assembly (assembleCatalog) walks only the
+// self-contained charly project. Its charly.yml carries a doc node, and the project has no
+// compiled list, no plugin corpus and no release/extra repositories, so assembleCatalog walks only the
 // fixture tree and performs ZERO fetches — no network, no external charly/marketplace checkout.
 // The README.md/VISION.md/GRIEVANCES.md/LIBERATION.md narratives the landing/vision/grievances/
 // liberation passes project live beside it. The shape mirrors the in-memory fixture

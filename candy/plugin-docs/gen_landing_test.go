@@ -159,7 +159,7 @@ func TestGenerateLandingProjectsReadmeWithBadges(t *testing.T) {
 	})
 	out := t.TempDir()
 
-	if err := generateLanding(root, out); err != nil {
+	if err := generateLanding(filepath.Join(root, "README.md"), out); err != nil {
 		t.Fatalf("generateLanding with a badge in the hero: %v", err)
 	}
 	raw, err := os.ReadFile(filepath.Join(out, "index.md"))
@@ -199,7 +199,7 @@ func TestGenerateLandingProjectsReadme(t *testing.T) {
 	})
 	out := t.TempDir()
 
-	if err := generateLanding(root, out); err != nil {
+	if err := generateLanding(filepath.Join(root, "README.md"), out); err != nil {
 		t.Fatalf("generateLanding: %v", err)
 	}
 
@@ -260,7 +260,7 @@ func TestGenerateLandingProjectsReadme(t *testing.T) {
 // TestGenerateLandingMissingReadme keeps the generator from silently emitting an empty home page
 // when its single source is absent.
 func TestGenerateLandingMissingReadme(t *testing.T) {
-	err := generateLanding(t.TempDir(), t.TempDir())
+	err := generateLanding(filepath.Join(t.TempDir(), "README.md"), t.TempDir())
 	if err == nil {
 		t.Fatal("expected an error when README.md is absent, got nil")
 	}
@@ -277,7 +277,7 @@ func TestGenerateLandingMissingTagline(t *testing.T) {
 		"README.md": "# OpenCharly\n\nStraight into prose with no tagline line.\n",
 	})
 
-	err := generateLanding(root, t.TempDir())
+	err := generateLanding(filepath.Join(root, "README.md"), t.TempDir())
 	if err == nil {
 		t.Fatal("expected an error when the README has no tagline, got nil")
 	}

@@ -52,10 +52,10 @@ Canonical files:
   body, and that the CLI page path for a colon-carrying command word is the
   sanitized form. The fixture README carries badges for exactly that reason — a
   fixture without them does not exercise the landing path at all — and the fixture
-  project resolves `plugin-box` through `extra_repos` for the same reason: it is
+  project resolves `plugin-box` through `extra_repo` for the same reason: it is
   the candy that declares the colon-carrying `command:<verb>:box` words, so a
   fixture without it does not exercise the CLI page-path path at all. Its
-  hand-authored start page links to one of those words at the sanitized spelling,
+  hand-authored dock page links to one of those words at the sanitized spelling,
   which makes the fixture's own link gate the witness.
 
 ## Modify this repo

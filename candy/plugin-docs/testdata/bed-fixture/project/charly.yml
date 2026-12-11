@@ -1,8 +1,8 @@
 # Hermetic generate root for the docs-resolve witness bed
 # (candy/plugin-docs/testdata/bed-fixture).
 #
-# A MINIMAL charly project whose ONE docs-site generation config node DISABLES the
-# compiled-in corpus and declares two `extra_repos`. Declaring extra repos is the
+# A MINIMAL charly project with no compiled list and no plugin corpus, whose ONE doc node
+# declares two `extra_repo` repositories. Declaring extra repositories is the
 # POINT of this fixture: the generator's resolver (catalog.go → refs.GitLatestTag,
 # from the pinned spec) must resolve them to their newest CalVer tags, so the
 # catalog assembly DOES reach the network to resolve their tags and fetch the
@@ -21,9 +21,7 @@
 # tags (the changed path), and a producer's newer tag can carry skill bodies whose
 # cross-references an in-repo stub corpus cannot resolve. Its page key then proves
 # the resolver ranked the newer Go-module tag over a stale plain tag.
-docs:
-    docs:
-        sources:
-            compiled:
-                enabled: false
-            extra_repos: [plugin-gh, plugin-box]
+site:
+    doc:
+        description: The docs-resolve witness bed's fixture site.
+        extra_repo: [opencharly/plugin-gh, opencharly/plugin-box]

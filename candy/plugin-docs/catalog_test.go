@@ -62,10 +62,10 @@ func writeRoot(t *testing.T, root, rootYML, charlyYML, goMod string, candyTree s
 		}
 	}
 	if goMod != "" {
-		if err := os.MkdirAll(filepath.Join(root, "charly", "charly"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(root, "charly"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(root, "charly", "charly", "go.mod"), []byte(goMod), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(root, goModPath), []byte(goMod), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -157,79 +157,77 @@ func (f *fakeRepoResolver) refs(repoPath string) []string {
 	return append([]string(nil), f.calls[repoPath]...)
 }
 
-// TestReadDocsConfigRoundTrip decodes a minimal docs: node from a fixture charly.yml with the
-// GENERATED spec.DocsConfig types and asserts the resolved siteConfig: CUE defaults, explicit
-// overrides, the presence-probed enabled toggle, and the all-defaults behavior of an ABSENT node.
-func TestReadDocsConfigRoundTrip(t *testing.T) {
-	// Block-style docs: node: sources -> release/extra lists + an explicit compiled override.
+// TestReadDocConfigRoundTrip decodes the doc node and the product corpus into a siteConfig:
+// the corpus and release_repo become the release repositories, extra_repo the extra ones,
+// projection the emitted page sets, landing and hand_authored as authored; a root without a
+// node is all defaults; two nodes, or a repository outside the organization, are refused.
+func TestReadDocConfigRoundTrip(t *testing.T) {
 	root := t.TempDir()
 	writeRoot(t, root,
-		"docs:"+"\n"+
-			"    docs:"+"\n"+
-			"        sources:"+"\n"+
-			"            release_repos:"+"\n"+
-			"                - plugin-review"+"\n"+
-			"                - plugin-pipeline"+"\n"+
-			"            extra_repos:"+"\n"+
-			"                - plugin-gh"+"\n"+
-			"            compiled:"+"\n"+
-			"                enabled: false"+"\n"+
-			"                compiled_plugins_path: custom/charly.yml"+"\n"+
-			"                go_mod_path: custom/go.mod"+"\n",
+		"site:"+"\n"+
+			"    doc:"+"\n"+
+			"        description: The fixture site."+"\n"+
+			"        release_repo: [opencharly/plugin-review]"+"\n"+
+			"        extra_repo: [opencharly/plugin-gh]"+"\n"+
+			"        projection: [registry, plugin]"+"\n"+
+			"        landing: SITE.md"+"\n"+
+			"        hand_authored: [dock, forge]"+"\n",
 		"", "", "none")
-	cfg, err := readDocsConfig(root)
+	if err := os.MkdirAll(filepath.Join(root, "charly"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, productCorpusPath), []byte("# the corpus\ngithub.com/opencharly/plugin-lane\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := readDocConfig(root)
 	if err != nil {
-		t.Fatalf("readDocsConfig: %v", err)
+		t.Fatalf("readDocConfig: %v", err)
 	}
-	if cfg.compiledEnabled {
-		t.Error("compiledEnabled = true, want false (explicit sources.compiled.enabled: false)")
-	}
-	if cfg.compiledPluginsPath != "custom/charly.yml" {
-		t.Errorf("compiledPluginsPath = %q, want custom/charly.yml", cfg.compiledPluginsPath)
-	}
-	if cfg.goModPath != "custom/go.mod" {
-		t.Errorf("goModPath = %q, want custom/go.mod", cfg.goModPath)
-	}
-	if got := strings.Join(cfg.releaseRepos, ","); got != "plugin-review,plugin-pipeline" {
-		t.Errorf("releaseRepos = %q, want the config list", got)
+	if got := strings.Join(cfg.releaseRepos, ","); got != "plugin-lane,plugin-review" {
+		t.Errorf("releaseRepos = %q, want the corpus then release_repo", got)
 	}
 	if got := strings.Join(cfg.extraRepos, ","); got != "plugin-gh" {
-		t.Errorf("extraRepos = %q, want the config list", got)
+		t.Errorf("extraRepos = %q, want extra_repo", got)
+	}
+	for w := range docProjections {
+		if want := w == "registry" || w == "plugin"; cfg.emits(w) != want {
+			t.Errorf("emits(%q) = %v, want %v", w, cfg.emits(w), want)
+		}
+	}
+	if cfg.landing != "SITE.md" {
+		t.Errorf("landing = %q, want SITE.md", cfg.landing)
+	}
+	if got := strings.Join(cfg.handAuthored, ","); got != "dock,forge" {
+		t.Errorf("handAuthored = %q", got)
 	}
 
-	// The same node, name-first under a DIFFERENT name, with the DEFAULT paths and an absent
-	// enabled toggle (the schema default *true wins).
+	// No doc node: every projection, the README landing, no repositories.
 	root2 := t.TempDir()
-	writeRoot(t, root2,
-		"site-docs:"+"\n"+
-			"    docs:"+"\n"+
-			"        sources:"+"\n"+
-			"            release_repos:"+"\n"+
-			"                - plugin-lane"+"\n",
-		"", "", "none")
-	cfg2, err := readDocsConfig(root2)
+	writeRoot(t, root2, "discover:"+"\n"+"    - path: candy"+"\n"+"      recursive: true"+"\n", "", "", "none")
+	cfg2, err := readDocConfig(root2)
 	if err != nil {
-		t.Fatalf("readDocsConfig: %v", err)
+		t.Fatalf("readDocConfig: %v", err)
 	}
-	if !cfg2.compiledEnabled {
-		t.Error("compiledEnabled = false, want the CUE default true")
+	if !reflect.DeepEqual(cfg2, defaultSiteConfig()) {
+		t.Errorf("no doc node = %+v, want the defaults", cfg2)
 	}
-	if cfg2.compiledPluginsPath != "charly/charly.yml" || cfg2.goModPath != "charly/charly/go.mod" {
-		t.Errorf("defaults not applied: %+v", cfg2)
-	}
-	if got := strings.Join(cfg2.releaseRepos, ","); got != "plugin-lane" {
-		t.Errorf("releaseRepos = %q, want plugin-lane", got)
+	for w := range docProjections {
+		if !cfg2.emits(w) {
+			t.Errorf("default emits(%q) = false", w)
+		}
 	}
 
-	// An ABSENT docs: node is all schema defaults - the pre-config generator behavior.
-	root3 := t.TempDir()
-	writeRoot(t, root3, "version: 2026.250.0001"+"\n"+"discover:"+"\n"+"    - path: candy"+"\n"+"      recursive: true"+"\n", "", "", "none")
-	cfg3, err := readDocsConfig(root3)
-	if err != nil {
-		t.Fatalf("readDocsConfig: %v", err)
-	}
-	if !reflect.DeepEqual(cfg3, defaultSiteConfig()) {
-		t.Errorf("absent docs: node = %+v, want all defaults", cfg3)
+	for _, tc := range []struct{ name, yml string }{
+		{"two doc nodes", "a:\n    doc:\n        description: a\nb:\n    doc:\n        description: b\n"},
+		{"a repository outside the organization", "site:\n    doc:\n        description: d\n        release_repo: [example/plugin-x]\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := t.TempDir()
+			writeRoot(t, r, tc.yml, "", "", "none")
+			if _, err := readDocConfig(r); err == nil {
+				t.Fatal("readDocConfig accepted it")
+			}
+		})
 	}
 }
 
@@ -259,17 +257,14 @@ func TestAssembleCatalogUnionsCompiledReleaseAndExtra(t *testing.T) {
 	// same raw set).
 	writeCandyAt(t, root, "candy/local-keeper", "local-keeper:"+"\n"+"    candy:"+"\n"+"        version: 2026.200.1000"+"\n"+"        description: Local fixture candy."+"\n")
 	writeCandyAt(t, root, "candy/local-skill", "local-skill:"+"\n"+"    skill:"+"\n"+"        family: fixture"+"\n"+"        name: local"+"\n"+"        description: Local skill."+"\n"+"        content: A local skill body."+"\n")
-	// The docs: node drives the union: plugin-d is a RELEASE repo (go.mod-pinned), plugin-e an
+	// The doc node drives the union: plugin-d is a RELEASE repo (go.mod-pinned), plugin-e an
 	// EXTRA repo (latest tag), plugin-c a release repo WITHOUT a pin of record (latest tag).
 	writeRoot(t, root,
-		"docs:"+"\n"+
-			"    docs:"+"\n"+
-			"        sources:"+"\n"+
-			"            release_repos:"+"\n"+
-			"                - plugin-c"+"\n"+
-			"                - plugin-d"+"\n"+
-			"            extra_repos:"+"\n"+
-			"                - plugin-e"+"\n",
+		"site:"+"\n"+
+			"    doc:"+"\n"+
+			"        description: The fixture site."+"\n"+
+			"        release_repo: [opencharly/plugin-c, opencharly/plugin-d]"+"\n"+
+			"        extra_repo: [opencharly/plugin-e]"+"\n",
 		"compiled_plugins:"+"\n"+"    - plugin-a"+"\n"+"    - plugin-b"+"\n",
 		"module github.com/opencharly/fixture"+"\n"+"\n"+"require ("+"\n"+
 			"\tgithub.com/opencharly/plugin-a/candy/plugin-a v0.2026250.5"+"\n"+
@@ -278,12 +273,9 @@ func TestAssembleCatalogUnionsCompiledReleaseAndExtra(t *testing.T) {
 			")"+"\n",
 		"none")
 
-	cfg, err := readDocsConfig(root)
+	cfg, err := readDocConfig(root)
 	if err != nil {
-		t.Fatalf("readDocsConfig: %v", err)
-	}
-	if !cfg.compiledEnabled {
-		t.Fatal("compiledEnabled = false, want default true")
+		t.Fatalf("readDocConfig: %v", err)
 	}
 	raw, compiled, err := assembleCatalog(root, cfg, repoResolver{download: fake.download, latestTag: fake.latestTag})
 	if err != nil {
@@ -396,7 +388,7 @@ func TestAssembleCatalogUnionsCompiledReleaseAndExtra(t *testing.T) {
 // tag - the compiled-enabled union test cannot see this path). The disabled corpus is never
 // read (no compiled_plugins manifest), the pinned repo resolves at the go.mod-derived tag, and
 // the latest-tag seam is never consulted.
-func TestAssembleCatalogPinsReleaseRepoWithCompiledDisabled(t *testing.T) {
+func TestAssembleCatalogPinsReleaseRepoWithoutCompiledCorpus(t *testing.T) {
 	base := t.TempDir()
 	fake := &fakeRepoResolver{repos: map[string]string{}, latest: map[string]string{}}
 	fake.repos["github.com/opencharly/plugin-x"] = writePluginRepo(t, base, "plugin-x", "2026.253.0042", false)
@@ -412,17 +404,14 @@ func TestAssembleCatalogPinsReleaseRepoWithCompiledDisabled(t *testing.T) {
 		"        version: 2026.200.1000",
 		"        description: Local fixture candy.",
 	}, "\n"))
-	// docs: node with the compiled corpus DISABLED and one go.mod-pinned release repo. No
-	// compiled_plugins manifest is written: the disabled corpus must never be read.
+	// A doc node with one go.mod-pinned release repository and no compiled_plugins manifest,
+	// so the compiled corpus is empty and the release repository resolves at its pin.
 	writeRoot(t, root,
 		strings.Join([]string{
-			"docs:",
-			"    docs:",
-			"        sources:",
-			"            compiled:",
-			"                enabled: false",
-			"            release_repos:",
-			"                - plugin-x",
+			"site:",
+			"    doc:",
+			"        description: The fixture site.",
+			"        release_repo: [opencharly/plugin-x]",
 		}, "\n"),
 		"",
 		strings.Join([]string{
@@ -434,12 +423,9 @@ func TestAssembleCatalogPinsReleaseRepoWithCompiledDisabled(t *testing.T) {
 		}, "\n"),
 		"none")
 
-	cfg, err := readDocsConfig(root)
+	cfg, err := readDocConfig(root)
 	if err != nil {
-		t.Fatalf("readDocsConfig: %v", err)
-	}
-	if cfg.compiledEnabled {
-		t.Fatal("compiledEnabled = true, want false (explicit sources.compiled.enabled: false)")
+		t.Fatalf("readDocConfig: %v", err)
 	}
 	raw, compiled, err := assembleCatalog(root, cfg, repoResolver{download: fake.download, latestTag: fake.latestTag})
 	if err != nil {
@@ -485,14 +471,14 @@ func TestAssembleCatalogDedupesClosureSurfacing(t *testing.T) {
 	// closure walk will fetch it too.
 	writeCandyAt(t, root, "candy/local-keeper", "local-keeper:"+"\n"+"    candy:"+"\n"+"        version: 2026.200.1000"+"\n"+"        description: Local fixture candy."+"\n"+"        candy:"+"\n"+"            - @github.com/opencharly/plugin-a:v2026.250.0005"+"\n")
 	writeRoot(t, root,
-		"docs:"+"\n"+"    docs:"+"\n",
+		"site:"+"\n"+"    doc:"+"\n"+"        description: The fixture site."+"\n",
 		"compiled_plugins:"+"\n"+"    - plugin-a"+"\n",
 		"module github.com/opencharly/fixture"+"\n"+"\n"+"require ("+"\n"+"\tgithub.com/opencharly/plugin-a/candy/plugin-a v0.2026250.5"+"\n"+")"+"\n",
 		"none")
 
-	cfg, err := readDocsConfig(root)
+	cfg, err := readDocConfig(root)
 	if err != nil {
-		t.Fatalf("readDocsConfig: %v", err)
+		t.Fatalf("readDocConfig: %v", err)
 	}
 	raw, _, err := assembleCatalog(root, cfg, repoResolver{download: fake.download, latestTag: fake.latestTag})
 	if err != nil {
@@ -578,14 +564,14 @@ func TestAssembleCatalogMalformedCompiledManifestErrors(t *testing.T) {
 
 // TestGenerateRegenNoOp runs the FULL generator twice over the same fixture root and asserts a
 // byte-identical tree - regeneration on a clean tree is a no-op. The fixture root carries a
-// docs: node with the compiled corpus DISABLED and no release/extra repos, so the run performs
-// zero fetches: no network, no checkout.
+// doc node, an empty compiled list and no repositories beyond its own, so the run performs zero
+// fetches: no network, no checkout.
 func TestGenerateRegenNoOp(t *testing.T) {
 	root := t.TempDir()
 	base := t.TempDir()
 
 	writeRoot(t, root,
-		"docs:"+"\n"+"    docs:"+"\n"+"        sources:"+"\n"+"            compiled:"+"\n"+"                enabled: false"+"\n",
+		"site:"+"\n"+"    doc:"+"\n"+"        description: The fixture site."+"\n",
 		"compiled_plugins: []"+"\n",
 		"",
 		"candy/local-candy")

@@ -20,17 +20,23 @@ So discovery is not the walked trees alone: the catalog is one assembly
    superproject plus every `box/<distro>` submodule, resolving any
    `@github.com/opencharly/…` ref in a walked `require:`/`candy:` list through the
    standalone fetch (`refs.DownloadRepo`);
-2. the **compiled corpus** — every name in the `docs:` node's `compiled_plugins_path`
-   manifest (`compiled_plugins:` list), each pinned by a require in the `go_mod_path`
-   go.mod (module `github.com/opencharly/<name>/candy/<name>`); the Go module tag form
+2. the **compiled corpus** — every name in the charly checkout's `charly/charly.yml`
+   `compiled_plugins:` list, each pinned by a require in `charly/go.mod`
+   (module `github.com/opencharly/<name>/candy/<name>`); the Go module tag form
    `v0.<YYYYDDD>.<C>` is mapped onto the repo's CalVer tag `v<YYYY>.<DDD>.<C>` — the same
    four-digit time counter, re-zero-padded (`compiledPluginRef`) — the repo fetched at that
    tag and walked as a remote entity. A compiled-in plugin is therefore documented **by construction**,
    even when no walked tree declares it;
-3. the **release/extra repos** from the `docs:` config lists — bare names resolved through
-   the same `DownloadRepo` seam, at the go.mod require pin when the compiled corpus go.mod
-   requires the repo, else the repo's newest CalVer tag at generation time
-   (`refs.GitLatestTag`).
+3. the **product corpus and the documented repositories** — every repository in the
+   checkout's `charly/plugin_corpus.txt`, then the `doc:` node's `release_repo` and
+   `extra_repo` — each resolved through the same `DownloadRepo` seam, at the go.mod require
+   pin when `charly/go.mod` requires the repository, else its newest CalVer tag at
+   generation time (`refs.GitLatestTag`).
+
+The union then keeps **one release of every repository** (`selectOneRelease`): the release
+resolved for a repository fetched directly wins, and a repository met only through the closure
+keeps the newest release it referenced. A page's path names the repository without the
+release, so it does not move when the repository releases again.
 
 The two bullets above are why the enabled surfaces cannot be trusted.
 
