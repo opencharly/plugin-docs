@@ -15,20 +15,16 @@ byte-no-op regeneration diff on `src/content/docs` — green:
    commit the committed pages were generated against. The corpus moves independently of
    the site, so `main` HEAD is wherever the corpus PRs happened to land. Checking out
    `main`'s moving tip and the drift gate disagree by construction.
-3. **The corpus wiring candy is written BEFORE generate.** The deploy runs
-   `python3 .github/docs-corpus/build_wiring.py .github/docs-corpus/pins.tsv` into
-   `candy/docs-corpus/charly.yml` inside the charly checkout (`--root`). The pins file is
-   the release/extra-repo list in tag form (`plugin-name<TAB>v<YYYY>.<DDD>.<HHMM>`); the wiring
-   candy turns it into the `@github.com/opencharly/<name>/candy/<name>:<tag>` refs and
-   supplies them to the `docs:` node's release/extra lists (`pod-*` repos carry the ref at
-   their repo root). A run that skips this step leaves those lists undeclared, so the
-   repos are missing from the catalog and the run drifts.
+3. **The `doc` node is the one source of documented repositories.** The generator reads the
+   product's compiled list and `charly/plugin_corpus.txt`, walks the closure, and adds the
+   node's `release_repo` and `extra_repo`. The deploy writes nothing into the checkout
+   before it generates.
 4. **`--out` sits under the docs checkout with the Astro config present** — the sidebar
    gate (`verifySidebarLinks`) resolves every sidebar `link:` target against the emitted
    routes and walks UP from the content root (`src/content/docs`) to find
    `astro.config.mjs`; an absent config is a HARD error, never a skipped check.
-5. **The refs cache is fresh, CI-equivalent.** A named release/extra repo resolves at its
-   go.mod pin when the compiled corpus requires it, else to its newest CalVer tag
+5. **The refs cache is fresh, CI-equivalent.** A documented repository resolves at its
+   go.mod pin when the product's go.mod requires it, else at its newest CalVer tag
    (`refs.GitLatestTag`), and that revision's tree is fetched through `refs.DownloadRepo`,
    whose fetched trees are cached under `refs.RepoCacheDir()` — `$CHARLY_REPO_CACHE` when
    set (an override naming the repos directory itself), else the `repos` entry of the cache
@@ -36,16 +32,17 @@ byte-no-op regeneration diff on `src/content/docs` — green:
    `CHARLY_CACHE_DIR` name the root instead; D-STORE-1). CI's fresh cache
    resolves newer tags/content than a stale local one, so a stale local cache regenerates
    a site that differs from both the committed pages and CI's, and the drift gate stays
-   red locally despite a correct `pins.tsv` and correct sources. When the gate is red,
-   regenerate from a warm, CI-equivalent cache and confirm the diff is exactly the
-   intended projection change.
+   red locally despite correct sources. When the gate is red, regenerate from a warm,
+   CI-equivalent cache and confirm the diff is exactly the intended projection change.
+6. **A corpus advance lands apart from a generator change.** Each moves many pages, and a
+   pull request carrying both can exceed what one review reads.
 
-The deploy invokes generation DIRECTLY — `/tmp/plugin-docs-bin generate --root <charly>
---plugins <marketplace> --out <docs>/src/content/docs` with the CLI binary built at the
-pinned plugin tag — so the drift gate never depends on a local `charly` install or its
-out-of-process word resolution. The docs landing is therefore: bump the charly CI-time
-commit when the pin must advance, carry the regenerated pages, and let the drift gate
-prove the two agree.
+The deploy invokes generation DIRECTLY — the CLI binary built at the pinned plugin tag,
+`generate --root <charly> --narrative <umbrella> --plugins <marketplace> --out
+<docs>/src/content/docs` — so the drift gate never depends on a local `charly` install or
+its out-of-process word resolution. A docs landing is therefore: move the pins
+`deploy.yml` records when they must advance, carry the regenerated pages, and let the
+drift gate prove the two agree.
 
 ## The chains that reach the site
 
@@ -71,20 +68,15 @@ leaves the published site stale**, and only the docs repo's drift gate says so.
 
 ## Tests: hermetic by construction
 
-The generator-wiring tests are HERMETIC: they run against self-contained fixtures, never
-against the live corpus or the network. `testdata/project` is a minimal charly project
-whose `docs:` node DISABLES the compiled corpus and declares no release/extra repos — so
-the catalog assembly never fetches — plus the README/VISION/GRIEVANCES/LIBERATION
+The generator-wiring tests run against self-contained fixtures, never against the live
+corpus or the network. `testdata/project` is a minimal charly project with one `doc` node,
+no compiled list and no plugin corpus — so the catalog assembly never fetches — plus the
 narratives the root pages project; `testdata/marketplace` is a one-plugin corpus that is
-internally consistent BY CONSTRUCTION; `testdata/site` seeds the hand-authored pages the
-generated landing links to, and the fixture writes the `astro.config.mjs` the sidebar gate
-reads. The fetch seams — the `repoResolver` pair, `download` (`refs.DownloadRepo`) and
-`latestTag` (`refs.GitLatestTag`) — are INJECTABLE into `assembleCatalog`, so the
-assembly and the bare-clone path run on fixtures with zero network fetches. A test that
-fetched the real corpus would instead depend on whatever the pinned marketplace checkout
-holds, so the fixtures pin the input. The `CHARLY_DOCS_MARKETPLACE` environment override
-wins over the fixture corpus when set — the seam the RDD bed uses to pass a freshly
-regenerated corpus. The ONE deliberate network test is
-`TestCollectEntitiesRemote_ResolvesMovedCandy`, which fetches the real `layer-ripgrep`
-pilot repo at its newest tag to prove the actual `refs.DownloadRepo` fetch path — the
-live-fetch gate — as one test rather than a suite.
+internally consistent by construction; `testdata/site` seeds the hand-authored pages the
+generated landing links to. The fetch seams — the `repoResolver` pair, `download`
+(`refs.DownloadRepo`) and `latestTag` (`refs.GitLatestTag`) — are injectable into
+`assembleCatalog`, so the assembly runs on fixtures with no network fetch. A test that
+fetched the real corpus would depend on whatever the pinned marketplace checkout holds,
+so the fixtures pin the input. The `CHARLY_DOCS_MARKETPLACE` environment override wins
+over the fixture corpus when set, which lets a check bed pass a freshly regenerated
+corpus. Resolution against real remote tags is the `docs-resolve` bed's to prove.
