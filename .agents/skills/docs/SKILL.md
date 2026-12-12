@@ -46,12 +46,15 @@ cross-references.
    ```bash
    charly docs generate \
      --out /absolute/path/to/site-content \
-     --root /absolute/path/to/project
+     --root /absolute/path/to/project \
+     --releases /absolute/path/to/releases.tsv
    ```
 
    `--out` is the docs content root to write into (required); `--root` is the repo root
    holding `charly.yml`, `candy/` and `box/` (default: cwd); `--plugins` names the
-   marketplace checkout the skill corpus is read from (default: `<root>/plugins`). Each
+   marketplace checkout the skill corpus is read from (default: `<root>/plugins`);
+   `--releases` is the release lock, the release of each documented repository, which a normal
+   run reads and `--refresh-releases` rewrites (`references/deploy.md`). Each
    flag's full contract is the verb's `--help`.
 
 2. **Know what the generator owns.** It rewrites these top-level entries wholesale on
@@ -67,8 +70,8 @@ cross-references.
    | `reference/providers.md` | the inverted index: every reserved word → its owning plugin |
    | `recipes/` | every skill plus its `references/*.md` detail pages |
 
-   The hand-authored teaching narrative stays outside this set: `start/`, `concepts/` and
-   `guides/`. Generation never writes those pages, but it reads them — the link gate
+   The hand-authored trees stay outside this set: the ones the `doc:` node's `hand_authored`
+   names. Generation never writes those pages, but it reads them — the link gate
    fails on a dead site-absolute link in them, exactly as in a generated page.
 
 3. **Declare the site in ONE `doc:` node** in the project's top-level `charly.yml`:

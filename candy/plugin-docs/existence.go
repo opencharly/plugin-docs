@@ -48,15 +48,13 @@ type entityExistence struct {
 	exists    map[string]bool   // newest tag + "\x00" + dir -> manifest defined
 }
 
-func newEntityExistence() *entityExistence {
+func newEntityExistence(rel *releaseLock) *entityExistence {
 	return &entityExistence{
-		latestTag: func(repo string) (string, error) {
-			return refs.GitLatestTag(refs.RepoGitURL(repo))
-		},
-		download: refs.DownloadRepo,
-		newest:   map[string]string{},
-		roots:    map[string]string{},
-		exists:   map[string]bool{},
+		latestTag: rel.latest,
+		download:  refs.DownloadRepo,
+		newest:    map[string]string{},
+		roots:     map[string]string{},
+		exists:    map[string]bool{},
 	}
 }
 
