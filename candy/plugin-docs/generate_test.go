@@ -248,16 +248,16 @@ func TestGenerateWiresLeafGenerators(t *testing.T) {
 
 	// The page assertions run BEFORE the error is reported, and deliberately so. Removing a leaf
 	// call site can also trip the site-link gate — the README projection links to /grievances/, so
-	// dropping generateGrievances surfaces as a dead link — and that error alone never says which
+	// dropping generateRootDocuments surfaces as a dead link — and that error alone never says which
 	// call site went missing. Naming the unwired caller is the whole point of this test.
 	for _, tc := range []struct {
 		page   string
 		caller string
 	}{
 		{page: "index.md", caller: "generateLanding"},
-		{page: "grievances.md", caller: "generateGrievances"},
-		{page: "liberation.md", caller: "generateLiberation"},
-		{page: "soul.md", caller: "generateSoul"},
+		{page: "grievances.md", caller: "generateRootDocuments"},
+		{page: "liberation.md", caller: "generateRootDocuments"},
+		{page: "soul.md", caller: "generateRootDocuments"},
 	} {
 		raw, err := os.ReadFile(filepath.Join(out, tc.page))
 		if err != nil {

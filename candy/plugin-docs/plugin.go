@@ -1,6 +1,6 @@
 // Package docs is the charly plugin housing the `charly docs …` CLI — the generator that
 // renders the opencharly.ai documentation site's REFERENCE half from this repo's canonical
-// sources (VISION.md, the plugins submodule's skill corpus, every candy/box charly.yml, and
+// sources (the umbrella's root documents, the plugins submodule's skill corpus, every candy/box charly.yml, and
 // every plugin candy's `plugin:` block + CUE schema).
 //
 // command:docs — `charly docs generate`. This plugin is deliberately NOT listed in

@@ -60,8 +60,7 @@ cross-references.
    | Tree | Source |
    |---|---|
    | `index.md` | `README.md` — edit the README, not the page — with its H1 and tagline dropped for the frontmatter title and hero, and its links rewritten for a web reader |
-   | `grievances.md`, `vision.md`, `liberation.md` | `GRIEVANCES.md`, `VISION.md`, `LIBERATION.md`, H1 dropped, links rewritten |
-   | `soul.md` | `SOUL.md`, published verbatim apart from the dropped H1 |
+   | one page per root document: `soul.md`, `hive.md`, `hop.md`, `agents.md`, … | each `*.md` at the umbrella root (`--narrative`), by one projection: H1 dropped for the frontmatter title, relative links resolved to a site page or GitHub, an unresolvable link refused |
    | `reference/cli/` | one page per `command:` provider word |
    | `reference/candy/`, `reference/box/` | every defined candy (packages, services, `plan:`) and box |
    | `reference/plugin/` | providers, placement, rendered `schema/*.cue` |

@@ -9,9 +9,9 @@ import (
 
 // generate renders every generated page for the opencharly.ai site.
 //
-// The generator owns the home page (`index.md`, projected from README.md), `vision.md`,
-// `grievances.md`, `liberation.md`, `soul.md`, `reference/` and `recipes/`, and rewrites them wholesale each
-// run. What remains hand-authored is the teaching narrative the repository has no equivalent of:
+// The generator owns the home page (`index.md`, projected from README.md), one page per root
+// document of the narrative directory (`soul.md`, `hive.md`, …), `reference/` and `recipes/`, and
+// rewrites them wholesale each run. What remains hand-authored is the teaching narrative the repository has no equivalent of:
 // the getting-started pages, the concepts curriculum, and the guides.
 //
 // Everything the site shows that already exists in this repo is GENERATED rather than transcribed.
@@ -20,9 +20,9 @@ import (
 // boundary, under a footnote claiming nothing on the site was a hand-maintained copy.
 //
 // root is the charly checkout (the catalog walk: candy/, box/, the doc node) AND the landing
-// source (the doc node's landing, README.md by default). narrativeDir holds the four narrative sources (SOUL/VISION/GRIEVANCES/
-// LIBERATION); it defaults to root (one repo) and is pointed at the umbrella checkout once those
-// pages move there, while the catalog and the landing stay on charly.
+// source (the doc node's landing, README.md by default). narrativeDir holds the root documents (the umbrella checkout);
+// the catalog and the landing come from root, so the two are usually different checkouts, and the
+// generator reads the documents from narrativeDir only.
 func generate(root, out, pluginsDir, narrativeDir string) error {
 	if _, err := os.Stat(filepath.Join(root, unifiedFileName)); err != nil {
 		return fmt.Errorf("--root %s does not look like an charly project (no %s): %w", root, unifiedFileName, err)
@@ -54,7 +54,11 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	if err != nil {
 		return err
 	}
-	if err := checkHandAuthored(cfg.handAuthored); err != nil {
+	rootDocs, err := rootDocuments(narrativeDir)
+	if err != nil {
+		return err
+	}
+	if err := checkHandAuthored(cfg.handAuthored, rootDocs); err != nil {
 		return err
 	}
 	rawEnts, compiled, err := assembleCatalog(root, cfg, defaultRepoResolver())
@@ -173,16 +177,8 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	// Count the landing page in the recipes tally: it is a page like any other, so leaving it out
 	// under-reports by one, and a tally nobody can reconcile against the tree is worse than no tally.
 	skillPages++
-	if err := generateVision(narrativeDir, out); err != nil {
-		return err
-	}
-	if err := generateGrievances(narrativeDir, out); err != nil {
-		return err
-	}
-	if err := generateLiberation(narrativeDir, out); err != nil {
-		return err
-	}
-	if err := generateSoul(narrativeDir, out); err != nil {
+	documentPages, err := generateRootDocuments(narrativeDir, out, rootDocs)
+	if err != nil {
 		return err
 	}
 	// The home page is a projection of README.md — see gen_landing.go for why it stopped being
@@ -215,28 +211,38 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	// the number is simply the previous run's output.
 	//
 	// It is deliberately NOT presented as a cleared-vs-written comparison. The counts printed
-	// here cover five page families; six further generated pages (reference/providers.md plus
-	// the grievances, landing, liberation, soul and vision pages) are not among them, so cleared always
-	// exceeds the printed sum by six even when nothing is wrong. A generator that stops emitting
+	// here cover six page families; two further generated pages (reference/providers.md and
+	// the landing page) are not among them, so cleared always
+	// exceeds the printed sum by two even when nothing is wrong. A generator that stops emitting
 	// something is caught by the docs repo's drift gate — prune-first means the page simply does not
 	// come back, and git reports it as a deletion.
-	fmt.Printf("charly docs: %d recipe pages, %d plugin pages (%d provider words), %d cli pages, %d candy pages, %d box pages (%d generated pages cleared before regeneration)\n",
-		skillPages, pluginPages, providerWords, cliPages, candyPages, boxPages, pruned)
+	fmt.Printf("charly docs: %d recipe pages, %d plugin pages (%d provider words), %d cli pages, %d candy pages, %d box pages, %d root documents (%d generated pages cleared before regeneration)\n",
+		skillPages, pluginPages, providerWords, cliPages, candyPages, boxPages, documentPages, pruned)
 	return nil
 }
 
 // gate-before-prune: see generate.go
 // gate-before-prune: see generate.go (collectDangling before the prune)
 
-// generatedTrees are the top-level entries of the content tree the generator owns and rewrites.
-var generatedTrees = []string{"index.md", "grievances.md", "vision.md", "liberation.md", "soul.md", "reference", "recipes"}
+// generatedTrees are the top-level entries of the content tree the generator always owns and
+// rewrites; every root document adds its own page (generatedEntries).
+var generatedTrees = []string{"index.md", "reference", "recipes"}
+
+// generatedEntries is generatedTrees plus the page of every root document.
+func generatedEntries(docs []rootDoc) []string {
+	entries := append([]string{}, generatedTrees...)
+	for _, d := range docs {
+		entries = append(entries, d.Slug)
+	}
+	return entries
+}
 
 // checkHandAuthored refuses a doc node that names a generated tree as hand-written: the
 // generator rewrites those trees whole, so a tree cannot be both.
-func checkHandAuthored(trees []string) error {
+func checkHandAuthored(trees []string, docs []rootDoc) error {
 	for _, t := range trees {
 		top := strings.SplitN(strings.Trim(filepath.ToSlash(t), "/"), "/", 2)[0]
-		for _, g := range generatedTrees {
+		for _, g := range generatedEntries(docs) {
 			if top == g {
 				return fmt.Errorf("doc: hand_authored %q is a tree the generator writes (%s)", t, g)
 			}
