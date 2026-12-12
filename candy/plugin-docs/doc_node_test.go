@@ -78,7 +78,7 @@ func TestDocLandingNamesTheSource(t *testing.T) {
 
 func TestCheckHandAuthoredRefusesGeneratedTrees(t *testing.T) {
 	docs := []rootDoc{{File: "SOUL.md", Slug: "soul.md"}}
-	if err := checkHandAuthored([]string{"dock", "forge/one-recipe.md", "drawing-office"}, docs); err != nil {
+	if err := checkHandAuthored([]string{"start", "ideas/one-recipe.md", "build"}, docs); err != nil {
 		t.Fatalf("hand-written trees refused: %v", err)
 	}
 	for _, tree := range []string{"reference", "recipes/build", "/index.md", "soul.md"} {

@@ -248,9 +248,9 @@ func TestGenerateLandingProjectsReadme(t *testing.T) {
 	if !strings.Contains(got, "Compose boxes from candies.") {
 		t.Errorf("the README body was not projected:\n%s", got)
 	}
-	// The hero's Get-started actions land on the site's Loading dock camera (opencharly/docs
-	// STYLE.md, "The camera model"); the routes must match the pages the docs repo serves.
-	for _, link := range []string{"link: /dock/install/", "link: /dock/quickstart/"} {
+	// The hero's Get-started actions land on the site's start pages (opencharly/docs STYLE.md,
+	// "The hive"); the routes must match the pages the docs repo serves.
+	for _, link := range []string{"link: /start/install/", "link: /start/quickstart/"} {
 		if !strings.Contains(got, link) {
 			t.Errorf("the hero actions do not carry %q:\n%s", link, got)
 		}

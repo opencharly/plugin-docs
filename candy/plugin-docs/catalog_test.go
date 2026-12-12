@@ -171,7 +171,7 @@ func TestReadDocConfigRoundTrip(t *testing.T) {
 			"        extra_repo: [opencharly/plugin-gh]"+"\n"+
 			"        projection: [registry, plugin]"+"\n"+
 			"        landing: SITE.md"+"\n"+
-			"        hand_authored: [dock, forge]"+"\n",
+			"        hand_authored: [start, ideas]"+"\n",
 		"", "", "none")
 	if err := os.MkdirAll(filepath.Join(root, "charly"), 0o755); err != nil {
 		t.Fatal(err)
@@ -197,7 +197,7 @@ func TestReadDocConfigRoundTrip(t *testing.T) {
 	if cfg.landing != "SITE.md" {
 		t.Errorf("landing = %q, want SITE.md", cfg.landing)
 	}
-	if got := strings.Join(cfg.handAuthored, ","); got != "dock,forge" {
+	if got := strings.Join(cfg.handAuthored, ","); got != "start,ideas" {
 		t.Errorf("handAuthored = %q", got)
 	}
 
@@ -618,9 +618,9 @@ func TestGenerateRegenNoOp(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(base, "astro.config.mjs"), []byte(astroConfig()), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		// The hero actions link to /dock/install/ and /dock/quickstart/ - hand-authored pages
+		// The hero actions link to /start/install/ and /start/quickstart/ - hand-authored pages
 		// the generator does not own but the site-link gate resolves.
-		for _, p := range []string{"dock/install.md", "dock/quickstart.md"} {
+		for _, p := range []string{"start/install.md", "start/quickstart.md"} {
 			dst := filepath.Join(out, p)
 			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 				t.Fatal(err)

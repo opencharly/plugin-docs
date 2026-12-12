@@ -177,10 +177,10 @@ hero:
   tagline: ` + yamlQuote(tagline) + `
   actions:
     - text: Get started
-      link: /dock/install/
+      link: /start/install/
       icon: right-arrow
     - text: Quickstart
-      link: /dock/quickstart/
+      link: /start/quickstart/
       variant: minimal
     - text: View on GitHub
       link: https://github.com/opencharly/charly
