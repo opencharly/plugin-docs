@@ -24,7 +24,8 @@ to regenerate the site.
   `compiled_plugins` membership, and its rendered CUE parameter schema;
 - a provider cross-index mapping every reserved word to the plugin that serves it;
 - one page per defined candy and box;
-- `VISION.md` with its H1 dropped and links rewritten for the web.
+- one page per root document of the umbrella (`SOUL.md`, `HIVE.md`, `HOP.md`, …), its H1 dropped and
+  its relative links resolved for the web.
 
 The generator reads DECLARATIVE sources rather than charly's assembled CLI model:
 every fact the site needs is already declared (`plugin.providers`, the per-plugin
@@ -49,7 +50,7 @@ charly docs generate
 - `candy/plugin-docs/` — the plugin module: `plugin.go` (the command provider +
   `NewProvider()` / `NewMeta()` / `CliMain`), `command.go` (the CLI dispatch),
   `generate.go` (the top-level generator), the per-page emitters (`gen_skills.go`,
-  `gen_plugins.go`, `gen_entities.go`, `gen_cli.go`, `gen_vision.go`, …),
+  `gen_plugins.go`, `gen_entities.go`, `gen_cli.go`, `gen_documents.go`, …),
   `catalog.go` (the repo walk + resolution), `links.go` (the cross-reference
   rewriter), `schema/docs.cue` (the self-contained `#DocsPlugin`), the Go tests,
   `cmd/serve/main.go`.

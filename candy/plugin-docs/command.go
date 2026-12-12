@@ -15,8 +15,8 @@ type docsCLI struct {
 }
 
 // generateCmd renders every generated page into --out. It never touches the hand-authored
-// narrative pages: it owns exactly the four generated trees (vision, reference, recipes) and
-// rewrites them wholesale, so a deleted source entity disappears from the site instead of
+// narrative pages: it owns exactly the generated entries (the root documents, reference, recipes)
+// and rewrites them wholesale, so a deleted source entity disappears from the site instead of
 // lingering as an orphan page.
 type generateCmd struct {
 	Out  string `name:"out" required:"" help:"Docs content root to write into (e.g. docs/src/content/docs)"`
@@ -26,12 +26,11 @@ type generateCmd struct {
 	// the standalone opencharly/marketplace repo — so the docs workflow passes its marketplace
 	// submodule here. Default: <root>/plugins (the pre-cutover location).
 	Plugins string `name:"plugins" help:"Marketplace checkout holding the plugin corpus (default: <root>/plugins)"`
-	// Narrative is the directory holding the narrative sources (SOUL.md, VISION.md,
-	// GRIEVANCES.md, LIBERATION.md) the root pages project. The narrative pages moved to the
-	// umbrella repo root (where every agent session roots), while the catalog and the landing
+	// Narrative is the directory whose root `*.md` documents are published, one page each. They live
+	// at the umbrella repo root (where every agent session roots), while the catalog and the landing
 	// page stay on the charly checkout — so the docs workflow passes its umbrella checkout here
-	// and keeps --root on charly. Default: <root> (the pre-move location, one repo).
-	Narrative string `name:"narrative" help:"Directory holding SOUL/VISION/GRIEVANCES/LIBERATION (default: <root>)"`
+	// and keeps --root on charly. Default: <root>.
+	Narrative string `name:"narrative" help:"Directory whose root *.md documents are published, one page each (default: <root>)"`
 }
 
 // dispatchDocsCLI is the single entry point both placements use (CliMain out-of-process,

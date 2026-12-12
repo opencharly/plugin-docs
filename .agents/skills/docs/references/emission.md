@@ -37,7 +37,7 @@ skill's own child page.
 ## Cross-reference rewriting
 
 The skill corpus is densely self-linked in harness syntax — references across many
-distinct targets in the skill files the generator reads. (Candy, box and `VISION.md`
+distinct targets in the skill files the generator reads. (Candy, box and root-document
 sources carry references too; those go through other emitters and are not rewritten
 here.)
 

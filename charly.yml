@@ -54,10 +54,10 @@ discover:
 # sanitizes. It is red-then-green through the existing gate, and the fourth step
 # below asserts the page-path pair directly so the failure names itself.
 #
-# WHY THIS BED EXISTS (4) — the SOUL projection (gen_soul.go). SOUL.md is the
-# identity of charly and every charly agent; it is published verbatim apart from
-# the one mechanical edit every root page gets (the source H1 is dropped, since
-# Starlight renders the frontmatter title as the page heading). The fifth step
+# WHY THIS BED EXISTS (4) — the root-document projection (gen_documents.go). SOUL.md is the
+# identity of charly and every charly agent; like every root document it is published
+# apart from the mechanical edits (the source H1 is dropped, since Starlight renders
+# the frontmatter title as the page heading, and relative links are resolved). The fifth step
 # below asserts the page is emitted, carries the generated header (so it is
 # prunable, not an orphan), drops the H1, and publishes the body.
 #
@@ -209,15 +209,15 @@ docs-resolve:
                     # orphan the moment the generator stops emitting it.
                     grep -qF 'DO-NOT-EDIT' "$SOUL" || { echo "soul.md carries no generated header"; exit 1; }
                     # The source H1 is dropped (Starlight renders the frontmatter title); the
-                    # title becomes "Who We Are".
-                    grep -qF 'title: "Who We Are"' "$SOUL" || { echo "soul.md has no frontmatter title"; exit 1; }
+                    # title becomes the H1 without its file name, "Who You Are".
+                    grep -qF 'title: "Who You Are"' "$SOUL" || { echo "soul.md has no frontmatter title"; exit 1; }
                     if grep -qF '# SOUL.md — Who You Are' "$SOUL"; then
                       echo "the source H1 was kept; the frontmatter title renders it"; exit 1
                     fi
                     # The identity body is published (from the --narrative source).
                     grep -qF 'The narrative-dir soul.' "$SOUL" || { echo "soul.md lost its body"; exit 1; }
                     ls "$SOUL"
-            - check: the --narrative seam reads the four root pages from the NARRATIVE dir, not --root (the changed path)
+            - check: the --narrative seam reads the root documents from the NARRATIVE dir, not --root (the changed path)
               id: docs-resolve-narrative-seam
               exit_status: 0
               context:
@@ -228,8 +228,8 @@ docs-resolve:
                 in_container: false
                 command: |
                     set -eu
-                    # The change under test is the --narrative flag: the four root narrative
-                    # pages must be read from --narrative, NOT from --root. The generate step
+                    # The change under test is the --narrative flag: the root
+                    # documents must be read from --narrative, NOT from --root. The generate step
                     # above passes --narrative "$FIX/narrative", whose SOUL/VISION/GRIEVANCES/
                     # LIBERATION bodies DIFFER from the identical-named files beside --root
                     # ("The narrative-dir soul." vs "The fixture soul."). So this step goes RED
@@ -245,4 +245,4 @@ docs-resolve:
                         echo "$f.md projected the ROOT's source — the --narrative seam is unwired"; exit 1
                       fi
                     done
-                    echo "all four root pages read from --narrative, not --root (narrative-dir (seam verified))"
+                    echo "every root document read from --narrative, not --root (narrative-dir (seam verified))"

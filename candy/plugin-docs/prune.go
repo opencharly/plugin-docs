@@ -23,7 +23,7 @@ import (
 //   - `verifySiteLinks` walks the emitted tree, so links INTO the stale page still resolve.
 //
 // That combination is worse than a missing check, because it reads as proof. It was measured, not
-// theorised: removing the generateGrievances call and re-running the generator reported
+// theorised: removing the generateRootDocuments call and re-running the generator reported
 // "already up to date (regeneration is a no-op)" and exit 0 while the generator no longer produced
 // the page at all.
 //
