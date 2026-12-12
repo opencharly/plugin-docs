@@ -31,6 +31,11 @@ type generateCmd struct {
 	// page stay on the charly checkout — so the docs workflow passes its umbrella checkout here
 	// and keeps --root on charly. Default: <root>.
 	Narrative string `name:"narrative" help:"Directory whose root *.md documents are published, one page each (default: <root>)"`
+	// Releases is the release lock: the release of each documented repository, committed beside
+	// the site so a regeneration is a function of its inputs. A normal run reads it and resolves
+	// nothing from the network; --refresh-releases resolves the newest releases and rewrites it.
+	Releases        string `name:"releases" help:"Release lock: one '<repository path><TAB><tag>' row per documented repository"`
+	RefreshReleases bool   `name:"refresh-releases" help:"Resolve the newest release of each documented repository and rewrite --releases with them"`
 }
 
 // dispatchDocsCLI is the single entry point both placements use (CliMain out-of-process,
@@ -91,5 +96,18 @@ func (c *generateCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("resolve --narrative: %w", err)
 	}
-	return generate(root, out, pluginsDir, narrativeDir)
+	if c.RefreshReleases && c.Releases == "" {
+		return fmt.Errorf("--refresh-releases rewrites the release lock: pass --releases <file>")
+	}
+	releases := c.Releases
+	if releases != "" {
+		if releases, err = filepath.Abs(releases); err != nil {
+			return fmt.Errorf("resolve --releases: %w", err)
+		}
+	}
+	rel, err := newReleaseLock(releases, c.RefreshReleases, liveLatestTag)
+	if err != nil {
+		return err
+	}
+	return generateWithReleases(root, out, pluginsDir, narrativeDir, rel)
 }

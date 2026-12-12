@@ -24,6 +24,17 @@ import (
 // the catalog and the landing come from root, so the two are usually different checkouts, and the
 // generator reads the documents from narrativeDir only.
 func generate(root, out, pluginsDir, narrativeDir string) error {
+	rel, err := newReleaseLock("", false, liveLatestTag)
+	if err != nil {
+		return err
+	}
+	return generateWithReleases(root, out, pluginsDir, narrativeDir, rel)
+}
+
+// generateWithReleases is generate with the release lock the run documents repositories at: a
+// normal run reads it, a refresh run resolves the newest releases and rewrites it once the pages
+// are written.
+func generateWithReleases(root, out, pluginsDir, narrativeDir string, rel *releaseLock) error {
 	if _, err := os.Stat(filepath.Join(root, unifiedFileName)); err != nil {
 		return fmt.Errorf("--root %s does not look like an charly project (no %s): %w", root, unifiedFileName, err)
 	}
@@ -61,7 +72,7 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	if err := checkHandAuthored(cfg.handAuthored, rootDocs); err != nil {
 		return err
 	}
-	rawEnts, compiled, err := assembleCatalog(root, cfg, defaultRepoResolver())
+	rawEnts, compiled, err := assembleCatalog(root, cfg, defaultRepoResolver(rel))
 	if err != nil {
 		return err
 	}
@@ -165,7 +176,7 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 		}
 	}
 	if cfg.emits("candy") || cfg.emits("box") {
-		if candyPages, boxPages, err = generateEntities(out, entities, pluginNames, retired, newEntityExistence(), cfg.emits("candy"), cfg.emits("box")); err != nil {
+		if candyPages, boxPages, err = generateEntities(out, entities, pluginNames, retired, newEntityExistence(rel), cfg.emits("candy"), cfg.emits("box")); err != nil {
 			return err
 		}
 	}
@@ -202,6 +213,10 @@ func generate(root, out, pluginsDir, narrativeDir string) error {
 	// The sidebar lives outside the content tree, so the walk above cannot reach it. See
 	// links_sidebar.go for the measured hole this closes.
 	if err := verifySidebarLinks(out); err != nil {
+		return err
+	}
+	// A refresh run moves the pins only after every gate above passed on the pages it wrote.
+	if err := rel.save(); err != nil {
 		return err
 	}
 
