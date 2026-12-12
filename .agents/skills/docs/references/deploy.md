@@ -23,23 +23,27 @@ byte-no-op regeneration diff on `src/content/docs` — green:
    gate (`verifySidebarLinks`) resolves every sidebar `link:` target against the emitted
    routes and walks UP from the content root (`src/content/docs`) to find
    `astro.config.mjs`; an absent config is a HARD error, never a skipped check.
-5. **The refs cache is fresh, CI-equivalent.** A documented repository resolves at its
-   go.mod pin when the product's go.mod requires it, else at its newest CalVer tag
-   (`refs.GitLatestTag`), and that revision's tree is fetched through `refs.DownloadRepo`,
+5. **The release lock is committed beside the site.** A documented repository resolves at
+   its go.mod pin when the product's go.mod requires it, else at the release the lock
+   names (`--releases <file>`, one `<repository path><TAB><tag>` row each); a normal run
+   resolves no tag from the network and refuses a repository with no row. The pins move in
+   one act, `generate --releases <file> --refresh-releases`, which resolves the newest
+   releases, rewrites the lock with exactly the repositories the run needed and lands in a
+   pull request that carries the pages it changed. That revision's tree is fetched through `refs.DownloadRepo`,
    whose fetched trees are cached under `refs.RepoCacheDir()` — `$CHARLY_REPO_CACHE` when
    set (an override naming the repos directory itself), else the `repos` entry of the cache
    root from `storeroot` (`$XDG_CACHE_HOME/charly/repos`; `CHARLY_CACHE_HOME` or
-   `CHARLY_CACHE_DIR` name the root instead; D-STORE-1). CI's fresh cache
-   resolves newer tags/content than a stale local one, so a stale local cache regenerates
-   a site that differs from both the committed pages and CI's, and the drift gate stays
-   red locally despite correct sources. When the gate is red, regenerate from a warm,
-   CI-equivalent cache and confirm the diff is exactly the intended projection change.
+   `CHARLY_CACHE_DIR` name the root instead; D-STORE-1). A stale local cache holds
+   older content for a branch ref than CI's fresh one, so a regeneration from it can differ
+   from the committed pages while the sources are correct. When the gate is red, regenerate
+   from a fresh cache at the recorded pins and the lock, and confirm the diff is exactly the
+   intended projection change.
 6. **A corpus advance lands apart from a generator change.** Each moves many pages, and a
    pull request carrying both can exceed what one review reads.
 
 The deploy invokes generation DIRECTLY — the CLI binary built at the pinned plugin tag,
-`generate --root <charly> --narrative <umbrella> --plugins <marketplace> --out
-<docs>/src/content/docs` — so the drift gate never depends on a local `charly` install or
+`generate --root <charly> --narrative <umbrella> --plugins <marketplace> --releases
+<docs>/.github/docs-corpus/releases.tsv --out <docs>/src/content/docs` — so the drift gate never depends on a local `charly` install or
 its out-of-process word resolution. A docs landing is therefore: move the pins
 `deploy.yml` records when they must advance, carry the regenerated pages, and let the
 drift gate prove the two agree.

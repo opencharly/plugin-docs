@@ -297,14 +297,10 @@ type repoResolver struct {
 }
 
 // defaultRepoResolver is the production seam pair: the SAME standalone fetch the runtime and
-// the closure walk use (refs.DownloadRepo), plus the raw newest-tag primitive.
-func defaultRepoResolver() repoResolver {
-	return repoResolver{
-		download: refs.DownloadRepo,
-		latestTag: func(repoPath string) (string, error) {
-			return refs.GitLatestTag(refs.RepoGitURL(repoPath))
-		},
-	}
+// the closure walk use (refs.DownloadRepo), plus the release of a repository the run documents,
+// which comes from the release lock and never from the network on a normal run.
+func defaultRepoResolver(rel *releaseLock) repoResolver {
+	return repoResolver{download: refs.DownloadRepo, latestTag: rel.latest}
 }
 
 // assembleCatalog is the generator ONE catalog assembly (C4). It unions
