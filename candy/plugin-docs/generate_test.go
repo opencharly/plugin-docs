@@ -22,7 +22,7 @@ import (
 // verifySidebarLinks walks UP from the content root for the Astro config, so the config must sit
 // above --out rather than inside it, and verifySiteLinks resolves every internal link against the
 // pages present in --out — including the hand-authored ones the generator does not own but does
-// link to (the landing hero's Get-started actions point at /dock/install/ and /dock/quickstart/).
+// link to (the landing hero's Get-started actions point at /start/install/ and /start/quickstart/).
 // Seeding those is therefore part of building a site, not a convenience.
 //
 // The ENTIRE environment is hermetic testdata, so the tests run in a bare clone with no external
