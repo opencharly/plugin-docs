@@ -31,7 +31,9 @@ So discovery is not the walked trees alone: the catalog is one assembly
    checkout's `charly/plugin_corpus.txt`, then the `doc:` node's `release_repo` and
    `extra_repo` — each resolved through the same `DownloadRepo` seam, at the go.mod require
    pin when `charly/go.mod` requires the repository, else its newest CalVer tag at
-   generation time (`refs.GitLatestTag`).
+   generation time (`refs.GitLatestTag`). A repository named in `extra_repo` is documented as a
+   whole, so its own root `charly.yml` is read too: a pod keeps its candies and boxes there,
+   and a `release_repo` is read through its `candy/` and `box/` directories only.
 
 The union then keeps **one release of every repository** (`selectOneRelease`): the release
 resolved for a repository fetched directly wins, and a repository met only through the closure

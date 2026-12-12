@@ -407,6 +407,11 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 			break
 		}
 	}
+	extra := make(map[string]bool, len(cfg.extraRepos))
+	for _, repo := range cfg.extraRepos {
+		extra[strings.TrimSpace(repo)] = true
+	}
+	var extraDocs []candywalk.Entity
 	seenRepo := make(map[string]bool)
 	for _, repo := range repos {
 		repo = strings.TrimSpace(repo)
@@ -435,8 +440,16 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 			}
 			ref = tag
 		}
+		before := len(roots)
 		if err := appendFetchedRoot(repoPath, ref); err != nil {
 			return nil, nil, err
+		}
+		if extra[repo] && len(roots) > before {
+			rootDocs, err := rootDocumentEntities(roots[len(roots)-1])
+			if err != nil {
+				return nil, nil, err
+			}
+			extraDocs = append(extraDocs, rootDocs...)
 		}
 	}
 
@@ -444,7 +457,22 @@ func assembleCatalog(root string, cfg siteConfig, r repoResolver) ([]candywalk.E
 	if err != nil {
 		return nil, nil, err
 	}
-	return selectOneRelease(dedupeEntities(raw), resolved), compiled, nil
+	return selectOneRelease(dedupeEntities(append(raw, extraDocs...)), resolved), compiled, nil
+}
+
+// rootDocumentEntities reads the entities a fetched repository defines in its own root
+// document. The candy walk reads a root's candy/ and box/ directories, so a repository that
+// declares its entities at its root (a pod) contributes none through it; a repository named in
+// the doc: node's extra_repo is documented as a whole, so its root document is read here.
+func rootDocumentEntities(r candywalk.Root) ([]candywalk.Entity, error) {
+	found, err := candywalk.ReadEntityFile(filepath.Join(r.Dir, candywalk.UnifiedFileName), r, ".")
+	if err != nil {
+		return nil, err
+	}
+	for i := range found {
+		found[i].SourceRoot = r.Dir
+	}
+	return found, nil
 }
 
 // dedupeEntities collapses identical remote entities. The closure walk fetches every
