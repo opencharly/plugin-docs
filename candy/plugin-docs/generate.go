@@ -20,8 +20,9 @@ import (
 // boundary, under a footnote claiming nothing on the site was a hand-maintained copy.
 //
 // root is the charly checkout (the catalog walk: candy/, box/, the doc node) AND the landing
-// source (the doc node's landing, README.md by default). narrativeDir holds the root documents (the umbrella checkout); it defaults to root (one repo) and is pointed at the umbrella checkout once those
-// pages move there, while the catalog and the landing stay on charly.
+// source (the doc node's landing, README.md by default). narrativeDir holds the root documents (the umbrella checkout);
+// the catalog and the landing come from root, so the two are usually different checkouts, and the
+// generator reads the documents from narrativeDir only.
 func generate(root, out, pluginsDir, narrativeDir string) error {
 	if _, err := os.Stat(filepath.Join(root, unifiedFileName)); err != nil {
 		return fmt.Errorf("--root %s does not look like an charly project (no %s): %w", root, unifiedFileName, err)
