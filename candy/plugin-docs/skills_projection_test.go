@@ -3,57 +3,63 @@ package docs
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
-
-	"github.com/opencharly/spec/refs"
 )
 
-// TestCollectCandySkills_ProjectsMovedCandySkill is the witness for the candy-skill
-// projection (collectCandySkills + the generate() append): a moved candy's skill: entity
-// (family + content + references) must project into the skill set from the SAME remote-aware
-// walk that resolves the candy. FAILS without the projection: a generator that reads skills
-// ONLY from the marketplace corpus misses a moved candy's skill, whose reference then dangles.
-func TestCollectCandySkills_ProjectsMovedCandySkill(t *testing.T) {
-	// A synthetic local project referencing a REAL moved candy with a skill: entity. Use
-	// layer-ripgrep (a small pilot — carries ripgrep-skill with family: tools).
-	tag := newestTag(t, "github.com/opencharly/layer-ripgrep")
-	if _, err := refs.DownloadRepo("github.com/opencharly/layer-ripgrep", tag); err != nil {
-		t.Fatalf("fetch layer-ripgrep: %v", err)
-	}
+// TestCollectCandySkills_ProjectsCandySkill is the witness for the candy-skill projection
+// (collectCandySkills + the generate() append): a candy's `skill:` node — its name the node's own
+// name, its family and routing typed, its body and references the repository file
+// `.agents/skills/<name>/SKILL.md` DESIGN derives from that name — must project into the skill set
+// from the walk. FAILS without the projection: a generator that reads skills ONLY from the
+// marketplace corpus misses a candy's skill, whose reference then dangles. The fetched-repository
+// half of the walk is TestCollectEntitiesRemote_ResolvesMovedCandy's.
+func TestCollectCandySkills_ProjectsCandySkill(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, "candy", "local-keeper"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "candy", "ripgrep"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ref := "@github.com/opencharly/layer-ripgrep:" + tag
-	local := "local-keeper:\n    candy:\n        version: 2026.200.1000\n        description: Local fixture.\n        candy:\n            - '" + ref + "'\n"
-	if err := os.WriteFile(filepath.Join(root, "candy", "local-keeper", "charly.yml"), []byte(local), 0o644); err != nil {
+	const doc = "ripgrep:\n" +
+		"    candy:\n" +
+		"        version: 2026.200.1000\n" +
+		"        description: Fast recursive text search.\n" +
+		"ripgrep-skill:\n" +
+		"    skill:\n" +
+		"        family: tools\n" +
+		"        owner: ripgrep\n" +
+		"        description: Fast recursive text search (rg).\n"
+	if err := os.WriteFile(filepath.Join(root, "candy", "ripgrep", "charly.yml"), []byte(doc), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	writeSkillFile(t, root, "ripgrep-skill", "Use rg for recursive search.", true)
 
 	ents, err := walkRemote([]repoRoot{{Namespace: "", Dir: root}})
 	if err != nil {
 		t.Fatalf("walkRemote: %v", err)
 	}
-	skills, err := collectCandySkills(ents, retiredSet{})
+	skills, err := collectCandySkills(ents, retiredSet{}, root)
 	if err != nil {
 		t.Fatalf("collectCandySkills: %v", err)
 	}
-	found := false
+	var found bool
 	for _, s := range skills {
-		if s.Name == "ripgrep" {
-			found = true
-			if s.PluginDir != "tools" {
-				t.Fatalf("ripgrep skill family = %q, want tools", s.PluginDir)
-			}
-			if s.Body == "" {
-				t.Fatal("ripgrep skill body empty — the projected card would be blank")
-			}
+		if s.Name != "ripgrep-skill" {
+			continue
+		}
+		found = true
+		if s.PluginDir != "tools" {
+			t.Fatalf("ripgrep-skill family = %q, want tools", s.PluginDir)
+		}
+		if strings.TrimSpace(s.Body) != "Use rg for recursive search." {
+			t.Fatalf("ripgrep-skill body = %q, want the file's body", s.Body)
+		}
+		if len(s.References) != 1 || s.References[0].Stem != "detail" {
+			t.Fatalf("ripgrep-skill references = %+v, want the file's reference `detail`", s.References)
 		}
 	}
 	if !found {
-		t.Fatalf("moved candy skill ripgrep not projected from the remote walk; got %d skills", len(skills))
+		t.Fatalf("candy skill ripgrep-skill not projected from the walk; got %d skills", len(skills))
 	}
-	t.Logf("projected %d candy skills incl. ripgrep (family=tools)", len(skills))
 }
 
 // TestDedupeSkills_CorpusWinsAndWalkFillsGaps is the witness for the recipes-index dedupe.

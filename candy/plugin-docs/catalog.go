@@ -12,7 +12,7 @@ import (
 	"github.com/opencharly/sdk/candywalk"
 	"github.com/opencharly/spec/refs"
 	"github.com/opencharly/spec/spec"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // docKind is the kind discriminator of a repository's documentation-site node: DESIGN's `doc`
@@ -166,7 +166,7 @@ func readDocConfig(root string) (siteConfig, error) {
 		}
 	}
 	if d.Landing != "" {
-		cfg.landing = d.Landing
+		cfg.landing = string(d.Landing)
 	}
 	cfg.handAuthored = append(cfg.handAuthored, d.HandAuthored...)
 	return cfg, nil
