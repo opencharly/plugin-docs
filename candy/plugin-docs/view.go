@@ -4,11 +4,11 @@ import (
 	"fmt"
 
 	"github.com/opencharly/spec/spec"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // The authored on-disk form is SHORTHAND-rich: `package: [git]` is a bare string list that
-// canonicalizes to []PackageItem, a `command:` verb takes a scalar or a map, and so on. The
+// canonicalizes to a list of package entries, a `command:` verb takes a scalar or a map, and so on. The
 // canonicalizer for all of it (NormalizeEntityNode, charly/cue_normalize.go) is core-resident,
 // and a plugin may import only the sdk + spec — never charly core — so it is out of reach here.
 //
@@ -19,8 +19,7 @@ import (
 // shorthand needs the normalizer (the verb payloads, ports, tunnels) are deliberately NOT read —
 // the site does not render them, and reading them would mean owning a shorthand expander here.
 //
-// spec types are still used wherever they decode cleanly (spec.Plugin, and spec.PackageNames for
-// the canonical-form case), so this stays a projection of the schema, not a rival to it.
+// spec types are still used wherever they decode cleanly (spec.Plugin), so this stays a projection of the schema, not a rival to it.
 
 // candyView is the rendered subset of an authored candy.
 type candyView struct {
@@ -77,9 +76,16 @@ func (s stepView) Intent() (string, string) {
 	return "", ""
 }
 
+// packageItem is one `package:` entry as the generator reads it: the package name (an OS package
+// name, or a `<manager>:<locator>`); a managed entry also carries a `managed` block the page does
+// not render.
+type packageItem struct {
+	Name string `yaml:"name"`
+}
+
 // packageList accepts BOTH authored forms of `package:` — the bare string list every candy in
-// the tree actually writes, and the canonical {name, description} list the CUE schema defines.
-type packageList []spec.PackageItem
+// the tree writes, and the `{name, managed}` entries DESIGN's package set also admits.
+type packageList []packageItem
 
 func (p *packageList) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind != yaml.SequenceNode {
@@ -88,9 +94,9 @@ func (p *packageList) UnmarshalYAML(node *yaml.Node) error {
 	for _, item := range node.Content {
 		switch item.Kind {
 		case yaml.ScalarNode:
-			*p = append(*p, spec.PackageItem{Name: item.Value})
+			*p = append(*p, packageItem{Name: item.Value})
 		case yaml.MappingNode:
-			var pi spec.PackageItem
+			var pi packageItem
 			if err := item.Decode(&pi); err != nil {
 				return fmt.Errorf("decode package entry: %w", err)
 			}
@@ -100,5 +106,11 @@ func (p *packageList) UnmarshalYAML(node *yaml.Node) error {
 	return nil
 }
 
-// Names returns the package names, reusing spec's canonical helper.
-func (p packageList) Names() []string { return spec.PackageNames(p) }
+// Names returns the package names in authored order.
+func (p packageList) Names() []string {
+	names := make([]string, 0, len(p))
+	for _, item := range p {
+		names = append(names, item.Name)
+	}
+	return names
+}

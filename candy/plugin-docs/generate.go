@@ -117,7 +117,7 @@ func generateWithReleases(root, out, pluginsDir, narrativeDir string, rel *relea
 	// (2–3 bullets for one card). The corpus is authoritative for a skill it already carries
 	// (it is the published projection); the walk only contributes skills the corpus lacks (a
 	// moved candy whose regeneration has not landed), which is exactly its stated purpose.
-	candySkills, err := collectCandySkills(rawEnts, retired)
+	candySkills, err := collectCandySkills(rawEnts, retired, root)
 	if err != nil {
 		// Loud, not silent (plugin-docs#18): a candy `skill:` entity that fails to decode means the
 		// complement is incomplete, and an incomplete complement is what let a 215-file pin lag go

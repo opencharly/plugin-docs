@@ -2,7 +2,7 @@
 
 The `charly docs` generator for OpenCharly — renders the reference half of the
 [opencharly.ai](https://opencharly.ai) documentation site from a project's
-canonical sources, served out-of-process (`command:docs`).
+canonical sources, served out-of-process (`subcommand:docs`).
 
 The plugin is a standalone Go module the host `syscall.Exec`s in CLI mode on the
 first `charly docs …` invocation. It is deliberately NOT compiled into the charly
@@ -13,7 +13,7 @@ to regenerate the site.
 
 | Capability | Surface |
 |---|---|
-| `command:docs` | `charly docs generate` |
+| `subcommand:docs` | `charly docs generate` |
 
 ## What it generates
 
@@ -47,8 +47,8 @@ charly docs generate
 
 ## Layout
 
-- `candy/plugin-docs/` — the plugin module: `plugin.go` (the command provider +
-  `NewProvider()` / `NewMeta()` / `CliMain`), `command.go` (the CLI dispatch),
+- `candy/plugin-docs/` — the plugin module: `plugin.go` (the subcommand server — the
+  `run` row — plus `NewServer()` / `NewMeta()` / `CliMain`), `command.go` (the CLI dispatch),
   `generate.go` (the top-level generator), the per-page emitters (`gen_skills.go`,
   `gen_plugins.go`, `gen_entities.go`, `gen_cli.go`, `gen_documents.go`, …),
   `catalog.go` (the repo walk + resolution), `links.go` (the cross-reference
@@ -61,7 +61,7 @@ charly docs generate
 ## Related
 
 - Owning skill: `/charly-build:docs` — the `charly docs generate` verb and the
-  site's generated trees. This candy carries no `skill:` entity of its own.
+  site's generated trees. The candy's `docs-skill:` entity carries only the routing; the prose lives in that skill.
 - `/charly-internals:plugin` — the plugin/provider model, including the `command`
   provider class.
 - [`opencharly/docs`](https://github.com/opencharly/docs) — the standalone

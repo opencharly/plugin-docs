@@ -39,7 +39,10 @@ func generateCLI(outRoot string, plugins []pluginEntity) (int, error) {
 	for _, p := range plugins {
 		for _, prov := range p.Providers() {
 			class, word, ok := strings.Cut(prov, ":")
-			if !ok || class != "command" {
+			// `subcommand` is the role word; `command` is read from a plugin whose release has
+			// not moved to it yet (the cross-repo reader rule: the reader lands first and reads
+			// both until the writers' releases, and the step dropping `command` is filed).
+			if !ok || (class != "subcommand" && class != "command") {
 				continue
 			}
 			byWord[word] = append(byWord[word], p)

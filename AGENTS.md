@@ -1,7 +1,7 @@
 # AGENTS.md — plugin-docs
 
 Standalone runtime plugin repo owning the `charly docs` generator
-(`command:docs`, out-of-process). The plugin is a Go module at
+(`subcommand:docs`, out-of-process). The plugin is a Go module at
 `candy/plugin-docs/` (module path
 `github.com/opencharly/plugin-docs/candy/plugin-docs`); the root `charly.yml`
 declares `discover: candy` and the `docs-resolve` bed, so the repo is a project
@@ -11,8 +11,8 @@ Canonical files:
 
 - `candy/plugin-docs/charly.yml` — the `plugin-docs:` candy entity (`plugin:`
   block, `plan:` check).
-- `candy/plugin-docs/plugin.go` — the command provider (`NewProvider()` /
-  `NewMeta()` / `CliMain`) and the `Invoke(OpRun)` path.
+- `candy/plugin-docs/plugin.go` — the subcommand server (`NewServer()` /
+  `NewMeta()` / `CliMain`) and its `run` row.
 - `candy/plugin-docs/command.go` — the `charly docs` CLI dispatch.
 - `candy/plugin-docs/generate.go` — the top-level generator; the per-page
   emitters are `gen_*.go`; `catalog.go` walks the repos and resolves refs;

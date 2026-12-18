@@ -8,8 +8,8 @@
 //  2. DOCUMENT the plugin's published surface — the reference site's per-plugin page is
 //     rendered from its providers, this schema, and the candy description.
 //
-// command:docs's authored input is its pass-through CLI grammar (the OpRun `{args:
-// [...]}` envelope), so this schema DOCUMENTS the command contract rather than a
+// subcommand:docs's authored input is its pass-through CLI grammar (the `run` row's
+// `#RunInput{config}` with `{"args": [...]}`), so this schema DOCUMENTS the command contract rather than a
 // structured plugin_input. SELF-CONTAINED: it references no base def, so it compiles
 // STANDALONE (the property that lets the SDK compile it serve-side).
 #DocsPlugin: {
@@ -17,8 +17,8 @@
 	// part of the plugin's published declaration surface.
 	providers: [...string]
 
-	// The command word the plugin serves.
-	command: "docs"
+	// The subcommand word the plugin serves.
+	subcommand: "docs"
 
 	// The subcommands of the `charly docs` CLI tree.
 	subcommands: ["generate"]

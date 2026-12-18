@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/opencharly/sdk/candywalk"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TestCollectCandySkills_SkipsRetiredRepo is the witness for opencharly/plugin-docs#27: the
@@ -18,22 +18,34 @@ import (
 // repo's skill (absent from the corpus by definition) always won the dedupe back — measured:
 // `recipes/immich/immich-ml.md` was re-emitted after opencharly/marketplace#644 retired it.
 func TestCollectCandySkills_SkipsRetiredRepo(t *testing.T) {
+	cache := t.TempDir()
+	// Each remote entity's body is its repository's skill file, under the fetched-cache path shape
+	// the retirement list names (`.files/github.com/<owner>/<repo>@<tag>`).
+	repoDir := func(repo, tag string) string {
+		dir := filepath.Join(cache, ".files", "github.com", "opencharly", repo+"@"+tag)
+		return dir
+	}
+	immichML := repoDir("pod-immich-ml", "v2026.274.0811")
+	immich := repoDir("pod-immich", "v2026.327.0043")
+	localRoot := t.TempDir()
+	writeSkillFile(t, immichML, "immich-ml", "Body of immich-ml.", false)
+	writeSkillFile(t, immich, "immich", "Body of immich.", false)
+	writeSkillFile(t, localRoot, "local-skill", "Body of local-skill.", false)
 	ent := func(name, sourceRoot string) candywalk.Entity {
 		var doc yaml.Node
-		body := "name: " + name + "\nfamily: immich\ncontent: |-\n  Body of " + name + ".\n"
-		if err := yaml.Unmarshal([]byte(body), &doc); err != nil {
+		if err := yaml.Unmarshal([]byte("family: immich\n"), &doc); err != nil {
 			t.Fatalf("fixture %s: %v", name, err)
 		}
 		return candywalk.Entity{Name: name, Kind: "skill", Dir: "candy/fixture", SourceRoot: sourceRoot, Value: *doc.Content[0]}
 	}
 	retired := map[string]bool{"github.com/opencharly/pod-immich-ml": true}
 	ents := []candywalk.Entity{
-		ent("immich-ml", "/cache/.files/github.com/opencharly/pod-immich-ml@v2026.274.0811"),
-		ent("immich", "/cache/.files/github.com/opencharly/pod-immich@v2026.327.0043"),
+		ent("immich-ml", immichML),
+		ent("immich", immich),
 		// A LOCAL entity (the generator's own tree) is never retired by a repo list.
 		ent("local-skill", ""),
 	}
-	got, err := collectCandySkills(ents, retiredSet{repos: retired})
+	got, err := collectCandySkills(ents, retiredSet{repos: retired}, localRoot)
 	if err != nil {
 		t.Fatalf("collectCandySkills: %v", err)
 	}
@@ -107,10 +119,12 @@ func TestParseRetired(t *testing.T) {
 // FAILS WITHOUT THE CHANGE: the complement skipped only retired REPOS, so a retired card came
 // back from any stale edge.
 func TestCollectCandySkills_SkipsRetiredCard(t *testing.T) {
+	localRoot := t.TempDir()
+	writeSkillFile(t, localRoot, "openclaw-desktop", "Body of openclaw-desktop.", false)
+	writeSkillFile(t, localRoot, "openclaw", "Body of openclaw.", false)
 	ent := func(name, family string) candywalk.Entity {
 		var doc yaml.Node
-		body := "name: " + name + "\nfamily: " + family + "\ncontent: |-\n  Body of " + name + ".\n"
-		if err := yaml.Unmarshal([]byte(body), &doc); err != nil {
+		if err := yaml.Unmarshal([]byte("family: "+family+"\n"), &doc); err != nil {
 			t.Fatalf("fixture %s: %v", name, err)
 		}
 		return candywalk.Entity{Name: name, Kind: "skill", Dir: "candy/fixture", Value: *doc.Content[0]}
@@ -120,7 +134,7 @@ func TestCollectCandySkills_SkipsRetiredCard(t *testing.T) {
 		ent("openclaw-desktop", "openclaw"),
 		ent("openclaw", "openclaw"),
 	}
-	got, err := collectCandySkills(ents, retired)
+	got, err := collectCandySkills(ents, retired, localRoot)
 	if err != nil {
 		t.Fatalf("collectCandySkills: %v", err)
 	}

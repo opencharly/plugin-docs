@@ -22,9 +22,10 @@ import (
 // marketplace divergence the RDD surfaced).
 //
 // The projection mirrors plugin-marketplace's emit_skills.go: each candy `skill:` entity
-// (e.Name, family from spec.Skill.Family, content from spec.Skill.Content) becomes one skill
-// card under its family's plugin dir.
-func collectCandySkills(ents []candywalk.Entity, retired retiredSet) ([]skill, error) {
+// (e.Name, family from spec.Skill.Family, body from the owning candy's SKILL.md file) becomes one skill
+// card under its family's plugin dir; localRoot is the generator's own root, where a local
+// entity's skill file lives.
+func collectCandySkills(ents []candywalk.Entity, retired retiredSet, localRoot string) ([]skill, error) {
 	var out []skill
 	for _, e := range ents {
 		if e.Kind != "skill" {
@@ -47,71 +48,60 @@ func collectCandySkills(ents []candywalk.Entity, retired retiredSet) ([]skill, e
 			// is a decision, and it stays.)
 			return nil, fmt.Errorf("candy skill %q (%s): decode: %w", e.Name, e.Dir, err)
 		}
-		// Agent-type skills are emitted by the marketplace generator to agents/ (the harness
-		// agent roster), NOT as recipe cards — the docs generator only projects skill cards.
-		if s.Type == "agent" {
+		// Agent-type skills (a node carrying an `agent:` block) are emitted by the marketplace
+		// generator to agents/ (the harness agent roster), NOT as recipe cards — the docs generator
+		// only projects skill cards.
+		if s.Agent.Model != "" || len(s.Agent.Tool) > 0 {
 			continue
 		}
-		name := s.Name
-		if name == "" {
-			name = e.Name
-		}
+		// The skill's name is its node's identity, and its body is the repository file its owning
+		// candy declares (`<repo>/.agents/skills/<name>/SKILL.md`): the node keeps routing only
+		// (DESIGN §15), so the file is the one source of the body and of its references.
+		name := e.Name
+		family := string(s.Family)
 		// A retired CARD is skipped wherever it comes from (opencharly/plugin-marketplace#64):
 		// the thing it describes is consolidated or gone, and no stale edge may bring it back.
-		if retired.skillRetired(s.Family, name) {
+		if retired.skillRetired(family, name) {
 			continue
 		}
-		// A skill's body may live in the repository FILE its owning candy declares
-		// (`<repo>/.agents/skills/<name>/SKILL.md`) while the node keeps only routing. The
-		// corpus read (`collectSkills`) resolves that through candywalk.ReadSkillFile; this
-		// complement read only the inline `content:`, so a moved candy whose body had migrated
-		// projected a BLANK card (opencharly/plugin-docs#28 — the module's own test was red for
-		// it, unchanged, on the released tag). The file FILLS A MISSING body; it never
-		// overrides or reconciles an inline one, because refusing a disagreement is the
-		// authority's check (the marketplace generator's fillSkillFromFile), not a fallback's.
-		content, description := s.Content, s.Description
-		var fileRefs []skillReference
-		if e.SourceRoot != "" {
-			treeDir := filepath.Join(e.SourceRoot, candywalk.AgentsSkillsDir)
+		description := string(s.Description)
+		var content string
+		var refs []skillReference
+		// A remote entity's body lives in its fetched repository; a local entity's, in the
+		// generator's own root (localRoot).
+		repoRoot := e.SourceRoot
+		if repoRoot == "" {
+			repoRoot = localRoot
+		}
+		if repoRoot != "" {
+			treeDir := filepath.Join(repoRoot, candywalk.AgentsSkillsDir)
 			sf, err := candywalk.ReadSkillFile(treeDir, name)
 			if err != nil {
 				return nil, fmt.Errorf("candy skill %q (%s): read %s: %w", e.Name, e.Dir, filepath.Join(treeDir, name, "SKILL.md"), err)
 			}
-			if sf != nil && content == "" {
-				// The file fills a MISSING body. When the node carries its own inline body it
-				// stays the source: reconciling the two forms (and refusing a disagreement) is
-				// the AUTHORITY's check — the marketplace generator's fillSkillFromFile — not
-				// this fallback's, and enforcing it here failed the live tree on description
-				// drift alone (measured: `cuda-skill` in the charly root manifest).
+			if sf != nil {
 				content = sf.Content
 				if description == "" {
 					description = sf.Description
 				}
 				for _, r := range sf.References {
-					fileRefs = append(fileRefs, skillReference{Stem: r.Stem, Body: r.Content})
+					refs = append(refs, skillReference{Stem: r.Stem, Body: r.Content})
 				}
 			}
 		}
 		if content == "" {
-			// Neither source has a body. This complement is a FALLBACK — the corpus is the
-			// authority for what it publishes — so a routing-only node is SKIPPED, visibly,
-			// rather than failing the site build: the corpus may carry the real body under the
-			// same (family, name) and this entity would only duplicate it blank. (The
-			// marketplace generator hard-errors on the same shape because THERE it is the
-			// authority; measured on the live tree: `arch-aur-test-skill` in `box/arch`.)
-			fmt.Fprintf(os.Stderr, "charly docs: skipping candy skill %q (%s): no body — neither an inline `content:` nor %s\n", e.Name, e.Dir, filepath.Join(candywalk.AgentsSkillsDir, name, "SKILL.md"))
+			// The skill file has no body. This complement is a FALLBACK — the corpus is the
+			// authority for what it publishes — so a routing-only node is SKIPPED, visibly, rather
+			// than failing the site build: the corpus may carry the real body under the same
+			// (family, name) and this entity would only duplicate it blank. (The marketplace
+			// generator hard-errors on the same shape because THERE it is the authority; measured
+			// on the live tree: `arch-aur-test-skill` in `box/arch`.)
+			fmt.Fprintf(os.Stderr, "charly docs: skipping candy skill %q (%s): no body — no %s\n", e.Name, e.Dir, filepath.Join(candywalk.AgentsSkillsDir, name, "SKILL.md"))
 			continue
 		}
-		refs := make([]skillReference, 0, len(s.References)+len(fileRefs))
-		for _, r := range s.References {
-			refs = append(refs, skillReference{Stem: r.Name, Body: r.Content})
-		}
-		if len(refs) == 0 {
-			refs = fileRefs
-		}
 		out = append(out, skill{
-			PluginDir:   s.Family,
-			PluginName:  "charly-" + s.Family,
+			PluginDir:   family,
+			PluginName:  "charly-" + family,
 			Name:        name,
 			Title:       name,
 			Description: description,

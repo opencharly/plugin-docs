@@ -8,16 +8,14 @@ import (
 	"testing"
 
 	"github.com/opencharly/sdk/candywalk"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
-// entity builds one candy `skill:` node, optionally with an inline body.
-func entityNode(t *testing.T, name, sourceRoot, inlineBody string) candywalk.Entity {
+// entityNode builds one candy `skill:` node: routing only (its family), as DESIGN §15 writes it —
+// the body lives in the owning candy's repository file.
+func entityNode(t *testing.T, name, sourceRoot string) candywalk.Entity {
 	t.Helper()
-	body := "name: " + name + "\nfamily: fixtures\n"
-	if inlineBody != "" {
-		body += "content: |-\n  " + inlineBody + "\n"
-	}
+	body := "family: fixtures\n"
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(body), &doc); err != nil {
 		t.Fatalf("fixture %s: %v", name, err)
@@ -46,8 +44,8 @@ func writeSkillFile(t *testing.T, repoRoot, name, body string, withReference boo
 	}
 }
 
-// TestCollectCandySkills_SkipsBodilessNodeVisibly covers the SKIP branch: a node with neither an
-// inline `content:` nor a SKILL.md contributes no card, and says so on stderr.
+// TestCollectCandySkills_SkipsBodilessNodeVisibly covers the SKIP branch: a node whose repository
+// has no SKILL.md contributes no card, and says so on stderr.
 //
 // FAILS WITHOUT THE CHANGE: the pre-fix complement appended a card with an empty body (the blank
 // card of opencharly/plugin-docs#28). The live no-op proof cannot catch a regression here — a
@@ -55,9 +53,11 @@ func writeSkillFile(t *testing.T, repoRoot, name, body string, withReference boo
 // unit case is the only proof.
 func TestCollectCandySkills_SkipsBodilessNodeVisibly(t *testing.T) {
 	emptyRepo := t.TempDir() // no .agents/skills at all
+	filedRepo := t.TempDir()
+	writeSkillFile(t, filedRepo, "filed", "Body from the file.", false)
 	ents := []candywalk.Entity{
-		entityNode(t, "bodiless", emptyRepo, ""),
-		entityNode(t, "inline", emptyRepo, "Inline body."),
+		entityNode(t, "bodiless", emptyRepo),
+		entityNode(t, "filed", filedRepo),
 	}
 
 	// Capture the visible skip line: it is the only signal that the node was dropped.
@@ -67,7 +67,7 @@ func TestCollectCandySkills_SkipsBodilessNodeVisibly(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.Stderr = w
-	got, cerr := collectCandySkills(ents, retiredSet{})
+	got, cerr := collectCandySkills(ents, retiredSet{}, "")
 	_ = w.Close()
 	os.Stderr = old
 	captured, _ := io.ReadAll(r)
@@ -82,23 +82,23 @@ func TestCollectCandySkills_SkipsBodilessNodeVisibly(t *testing.T) {
 	if strings.Contains(strings.Join(names, ","), "bodiless") {
 		t.Fatalf("a node with no body was projected: %v", names)
 	}
-	if !strings.Contains(strings.Join(names, ","), "inline") {
-		t.Fatalf("the inline-bodied node was dropped: %v", names)
+	if !strings.Contains(strings.Join(names, ","), "filed") {
+		t.Fatalf("the file-bodied node was dropped: %v", names)
 	}
 	if !strings.Contains(string(captured), "skipping candy skill") || !strings.Contains(string(captured), "bodiless") {
 		t.Fatalf("the skip was silent — stderr = %q", captured)
 	}
 }
 
-// TestCollectCandySkills_FileBodyAndReferences covers the second half of the fix: a node with no
-// inline body takes BOTH its body and its references from the file.
+// TestCollectCandySkills_FileBodyAndReferences covers the second half of the fix: a node takes
+// BOTH its body and its references from the file.
 //
 // FAILS WITHOUT THE CHANGE: the pre-fix complement read neither, so the card was blank and the
 // reference pages it should have emitted were absent.
 func TestCollectCandySkills_FileBodyAndReferences(t *testing.T) {
 	repo := t.TempDir()
 	writeSkillFile(t, repo, "filed", "Body from the file.", true)
-	got, err := collectCandySkills([]candywalk.Entity{entityNode(t, "filed", repo, "")}, retiredSet{})
+	got, err := collectCandySkills([]candywalk.Entity{entityNode(t, "filed", repo)}, retiredSet{}, "")
 	if err != nil {
 		t.Fatalf("collectCandySkills: %v", err)
 	}

@@ -9,7 +9,7 @@ import (
 )
 
 // docsCLI is the `charly docs …` grammar. Kong parses the pass-through args charly forwards
-// (out-of-process: the syscall.Exec'd argv tail; compiled-in: the decoded params args).
+// (the `run` row's `#RunInput` args, or the argv tail the binary is exec'd with).
 type docsCLI struct {
 	Generate generateCmd `cmd:"" help:"Regenerate the reference half of the opencharly.ai docs site"`
 }
@@ -38,8 +38,8 @@ type generateCmd struct {
 	RefreshReleases bool   `name:"refresh-releases" help:"Resolve the newest release of each documented repository and rewrite --releases with them"`
 }
 
-// dispatchDocsCLI is the single entry point both placements use (CliMain out-of-process,
-// Invoke(OpRun) compiled-in), so the command behaves identically either way.
+// dispatchDocsCLI is the single entry point both entries use (CliMain, and the `run` row), so the
+// command behaves identically either way.
 func dispatchDocsCLI(args []string) int {
 	var cli docsCLI
 	parser, err := kong.New(&cli,
